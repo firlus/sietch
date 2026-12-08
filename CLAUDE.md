@@ -162,3 +162,22 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 </laravel-boost-guidelines>
 
 # Project guidelines (outside the Boost block, survives `boost:update`)
+
+## Commits (mandatory)
+
+- Commit on your own, in small logical steps, as soon as a coherent piece of work is done (a migration with its model, an action with its tests, one UI component). Do not collect a whole feature in one commit, and do not wait to be asked.
+- Use gitmoji: one emoji, then a short imperative English summary, e.g. `✨ Add task board view`, `🐛 Fix closure table on project move`, `✅ Add MCP tool tests`, `♻️ Extract project picker`, `💄 Style detail panel`, `🔧 Expose Reverb port in Sail`, `➕ Add laravel/mcp`, `🗃️ Add tasks table`, `📝 Update design system notes`.
+- Run Pint and the relevant tests before each commit. Never commit `.env` or other secrets. Push only when asked.
+
+## Design system and UX guide (mandatory)
+
+- The UI/UX source of truth is the Claude artifact **"Sietch" Design System**: https://claude.ai/artifact/YZrQRg5D9mDEoepDcf4e4U (slug `ffa18b9a-82b6-4f5d-aaa6-cb36bd721835`).
+- Before building or changing UI, read its `project/README.md` and the relevant `project/guide/*.md` chapters (Prinzipien, Interaktionsmodell, Tastatur, Kontextmenüs, Omni-Search, Layout, Entitäten, Implementierung) and the component cards under `project/components/`. Use `list_files` / `read_file` of the claude-artifacts MCP server.
+- In code: tokens are generated into `resources/css/tokens.css` from `project/tokens.json`; the reference component CSS lives unchanged in `resources/css/sietch.css`; app additions go to `resources/css/app-components.css`; React ports of the components live in `resources/js/ui/`. Use only token classes or `var(--…)`, never raw colors.
+- Every action is defined once (`resources/js/lib/task-actions.tsx`, `projects.tsx`) and reused by context menu, "…" menu, shortcuts and the command palette; every shortcut goes through `resources/js/lib/shortcuts.ts`.
+- When the implementation deliberately deviates from the design system, update the artifact in the same session so it stays the truth (edit the affected `project/` file, then bump `lastChange` in `project/design-system.json`). Current deliberate deviations, already recorded there: projects may have an emoji and a custom hex color; one project per entity (inherited by all ancestors); stage 1 sync model (Inertia pages, optimistic visits, Inertia live props over Reverb) instead of local-first; recurring tasks move to their next date when completed.
+
+## Architecture notes
+
+- All writes go through action classes in `app/Actions/<Domain>`, called by both web controllers and MCP tools (`app/Mcp/Tools`). Actions validate, check ownership, record activity (`HasActivity`, with an `App\Support\Actor` for user vs. agent) and publish `App\Events\EntityChanged` via `App\Support\LiveUpdates`.
+- Every new entity type: belongs to at most one project (`BelongsToProject` trait, closure table `project_paths`), gets tags/comments/activity traits, live updates, a section in the project overview, and full MCP tools registered in `App\Mcp\Servers\SietchServer`.
