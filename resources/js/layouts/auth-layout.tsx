@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { LogoMark } from '@/ui/logo';
 
 /** Centered card on the app background for setup, login and password screens. */
 export default function AuthLayout({ title, description, steps, children, footer }: { title: string; description?: ReactNode; steps?: [number, number]; children: ReactNode; footer?: ReactNode }) {
@@ -8,9 +9,7 @@ export default function AuthLayout({ title, description, steps, children, footer
             <Head title={title} />
             <div className="sx-auth-card">
                 <div className="sx-auth-brand">
-                    <span className="sx-side-ws-mark" aria-hidden="true">
-                        S
-                    </span>
+                    <LogoMark size={28} />
                     Sietch
                 </div>
                 <div className="sx-auth-head">

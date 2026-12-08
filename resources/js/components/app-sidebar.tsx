@@ -8,6 +8,7 @@ import { toggleTheme } from '@/lib/theme';
 import { setUi } from '@/lib/ui-store';
 import type { Project } from '@/types';
 import { ContextMenu, DropdownMenu } from '@/ui/menu';
+import { LogoMark } from '@/ui/logo';
 import { SidebarItem, SyncIndicator, type SyncState } from '@/ui/navigation';
 import { Avatar, cx, Icon, IconButton, Kbd } from '@/ui/primitives';
 
@@ -150,7 +151,7 @@ export function AppSidebar() {
                     trigger={
                         <button type="button" className="sx-side-ws">
                             <span className="sx-side-ws-mark" aria-hidden="true">
-                                S
+                                <LogoMark size={14} />
                             </span>
                             <span className="sx-side-ws-name">Sietch</span>
                             <Icon name="chevron-down" size={12} />

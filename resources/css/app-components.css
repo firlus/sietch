@@ -27,7 +27,7 @@
 /* ---------- Auth and setup screens */
 .sx-auth { min-height: 100%; display: flex; align-items: flex-start; justify-content: center; padding: 14vh var(--space-16) var(--space-48); background: var(--bg-app); }
 .sx-auth-card { width: 380px; max-width: 100%; display: flex; flex-direction: column; gap: var(--space-24); }
-.sx-auth-brand { display: flex; align-items: center; gap: var(--space-8); font-weight: 600; color: var(--text-primary); }
+.sx-auth-brand { display: flex; align-items: center; gap: var(--space-12); font-size: 20px; letter-spacing: -0.02em; font-weight: 600; color: var(--text-primary); }
 .sx-auth-head { display: flex; flex-direction: column; gap: var(--space-4); }
 .sx-auth-head p { margin: 0; color: var(--text-secondary); }
 .sx-auth-form { display: flex; flex-direction: column; gap: var(--space-16); }
