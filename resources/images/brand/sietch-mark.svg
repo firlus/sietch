@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
   <title>Sietch</title>
-  <circle cx="100" cy="100" r="80"/>
-  <path d="M161.3 48.6 C130 26 66 34 64 70 C63 92 82 98 100 100 C118 102 137 108 136 130 C134 166 70 174 38.7 151.4"/>
-  <path d="M179 88 C158 68 112 66 104 82"/>
-  <path d="M21 112 C42 132 88 134 96 118"/>
+  <path d="M14 134 C46 92 96 42 138 34 C164 30 182 48 186 78 C189 102 184 120 176 134 C122 140 66 140 14 134 Z"/>
+  <path d="M62 136 C84 112 112 96 136 96 C154 96 164 110 166 136"/>
+  <path d="M100 137 C112 126 124 120 136 120 C146 120 150 128 151 137"/>
 </svg>
