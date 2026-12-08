@@ -1,0 +1,301 @@
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { router, usePage } from '@inertiajs/react';
+import { Command } from 'cmdk';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { projectTree } from '@/lib/projects';
+import { createTask, type OpenTask } from '@/lib/tasks';
+import { toggleTheme } from '@/lib/theme';
+import { setUi, useUi } from '@/lib/ui-store';
+import type { Task } from '@/types';
+import type { IconName } from '@/ui/icons';
+import { cx, EntityIcon, Icon, Kbd, LabelDot, StatusIcon, type EntityType } from '@/ui/primitives';
+
+type Item = {
+    id: string;
+    type: EntityType;
+    title: string;
+    sub?: string;
+    meta?: string;
+    shortcut?: string;
+    lead?: ReactNode;
+    muted?: boolean;
+    keywords?: string;
+    run: (inSidePanel: boolean) => void;
+};
+
+type Scope = 'all' | 'action' | 'task' | 'project';
+
+const SCOPES: Array<{ id: Scope; label: string; prefix?: string }> = [
+    { id: 'all', label: 'Alles' },
+    { id: 'task', label: 'Aufgaben', prefix: 't' },
+    { id: 'project', label: 'Projekte', prefix: 'j' },
+    { id: 'action', label: 'Befehle', prefix: '>' },
+];
+
+const GROUP_LABELS: Record<string, string> = { action: 'Befehle', task: 'Aufgaben', project: 'Projekte', more: 'Weitere Treffer' };
+
+function highlight(text: string, query: string): ReactNode {
+    if (!query) {
+        return text;
+    }
+    const index = text.toLowerCase().indexOf(query.toLowerCase());
+    if (index < 0) {
+        return text;
+    }
+
+    return (
+        <>
+            {text.slice(0, index)}
+            <mark>{text.slice(index, index + query.length)}</mark>
+            {text.slice(index + query.length)}
+        </>
+    );
+}
+
+/** Opens a task in the current list view's detail panel, or in "Alle Aufgaben". */
+export function openTaskPanel(key: string): void {
+    const url = new URL(window.location.href);
+    const isTaskView = url.pathname.startsWith('/tasks') || url.pathname.startsWith('/projects/');
+    if (!isTaskView) {
+        router.visit(`/tasks/all?open=${key}`);
+
+        return;
+    }
+    url.searchParams.set('open', key);
+    router.visit(url.pathname + url.search, { preserveState: true, preserveScroll: true, only: ['openTask'] });
+}
+
+export function CommandPalette() {
+    const open = useUi((state) => state.palette.open);
+    const initialQuery = useUi((state) => state.palette.query);
+    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null }>();
+    const projects = props.projects ?? [];
+    const [input, setInput] = useState('');
+    const [scope, setScope] = useState<Scope>('all');
+    const [remote, setRemote] = useState<Task[]>([]);
+    const abort = useRef<AbortController | null>(null);
+
+    useEffect(() => {
+        if (open) {
+            setInput(initialQuery ?? '');
+            setScope('all');
+            setRemote([]);
+        }
+    }, [open, initialQuery]);
+
+    let query = input;
+    let activeScope = scope;
+    if (input.startsWith('>')) {
+        activeScope = 'action';
+        query = input.slice(1).trimStart();
+    } else {
+        const match = /^([tj]):\s*(.*)$/i.exec(input);
+        if (match) {
+            activeScope = match[1].toLowerCase() === 't' ? 'task' : 'project';
+            query = match[2];
+        }
+    }
+    const needle = query.trim().toLowerCase();
+
+    useEffect(() => {
+        abort.current?.abort();
+        if (!open || needle.length < 2 || activeScope === 'action' || activeScope === 'project') {
+            setRemote([]);
+
+            return;
+        }
+        const controller = new AbortController();
+        abort.current = controller;
+        const timer = window.setTimeout(() => {
+            fetch(`/search?q=${encodeURIComponent(query.trim())}`, { headers: { Accept: 'application/json' }, signal: controller.signal })
+                .then((response) => (response.ok ? response.json() : { tasks: [] }))
+                .then((data: { tasks: Task[] }) => setRemote(data.tasks))
+                .catch(() => undefined);
+        }, 150);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [needle, activeScope, open, query]);
+
+    const close = () => setUi({ palette: { open: false } });
+    const go = (href: string) => () => router.visit(href);
+
+    const actions: Item[] = useMemo(() => {
+        const command = (id: string, title: string, icon: IconName, run: () => void, shortcut?: string, keywords?: string): Item => ({
+            id: `action:${id}`,
+            type: 'action',
+            title,
+            shortcut,
+            keywords,
+            lead: (
+                <span className="sx-entity sx-entity-action">
+                    <Icon name={icon} size={14} />
+                </span>
+            ),
+            run,
+        });
+
+        return [
+            command('new-task', 'Neue Aufgabe', 'plus', () => setUi({ newTask: { defaults: {} } }), 'C', 'erstellen anlegen task'),
+            command('new-project', 'Neues Projekt', 'folder-plus', () => setUi({ projectDialog: {} }), undefined, 'erstellen anlegen'),
+            command('home', 'Zur Übersicht', 'house', go('/'), 'G H', 'dashboard start'),
+            command('inbox', 'Zum Eingang', 'inbox', go('/tasks/inbox'), 'G I'),
+            command('today', 'Heute fällig', 'calendar', go('/tasks/today'), 'G T', 'aufgaben'),
+            command('upcoming', 'Demnächst', 'calendar-days', go('/tasks/upcoming'), 'G U', 'woche'),
+            command('all', 'Alle Aufgaben', 'list-todo', go('/tasks/all'), 'G A'),
+            command('tags', 'Labels verwalten', 'tag', go('/tags'), undefined, 'tags'),
+            command('settings', 'Einstellungen', 'settings', go('/settings/profile'), 'mod+,', 'profil passwort'),
+            command('mcp', 'MCP und Agenten einrichten', 'bot', go('/settings/integrations'), undefined, 'claude code desktop agent ki'),
+            command('theme', 'Hell / Dunkel wechseln', 'sun', () => toggleTheme(), 'mod+shift+l', 'theme dunkel hell farbe'),
+            command('shortcuts', 'Alle Tastenkürzel', 'command', () => setUi({ shortcuts: true }), '?', 'hilfe tasten'),
+        ];
+    }, []);
+
+    const projectItems: Item[] = useMemo(
+        () =>
+            projectTree(projects).map(({ project, path }) => ({
+                id: `project:${project.id}`,
+                type: 'project',
+                title: project.name,
+                sub: path !== project.name ? path : undefined,
+                muted: !!project.archived_at,
+                lead: project.emoji ? <span className="sx-cmdk-emoji">{project.emoji}</span> : <LabelDot color={project.color} />,
+                run: () => router.visit(`/projects/${project.id}`),
+            })),
+        [projects],
+    );
+
+    const taskItem = (task: Task): Item => ({
+        id: `task:${task.id}`,
+        type: 'task',
+        title: task.title,
+        sub: task.key,
+        meta: task.project_id ? projects.find((project) => project.id === task.project_id)?.name : 'Eingang',
+        muted: task.status === 'done' || task.status === 'canceled',
+        lead: <StatusIcon status={task.status} />,
+        run: () => openTaskPanel(task.key),
+    });
+
+    const match = (item: Item) => !needle || `${item.title} ${item.sub ?? ''} ${item.keywords ?? ''}`.toLowerCase().includes(needle);
+    const localTasks = (props.tasks ?? []).filter((task) => !task.id.startsWith('draft-')).map(taskItem).filter(match);
+    const localIds = new Set(localTasks.map((item) => item.id));
+    const moreTasks = remote.map(taskItem).filter((item) => !localIds.has(item.id));
+
+    const limit = activeScope === 'all' ? 5 : 30;
+    const groups: Array<[string, Item[]]> = [];
+    if (activeScope === 'all' || activeScope === 'action') {
+        groups.push(['action', actions.filter(match).slice(0, activeScope === 'all' && !needle ? 6 : limit)]);
+    }
+    if (activeScope === 'all' || activeScope === 'task') {
+        groups.push(['task', localTasks.slice(0, limit)]);
+    }
+    if (activeScope === 'all' || activeScope === 'project') {
+        groups.push(['project', projectItems.filter(match).slice(0, limit)]);
+    }
+    if ((activeScope === 'all' || activeScope === 'task') && moreTasks.length) {
+        groups.push(['more', moreTasks.slice(0, limit)]);
+    }
+    const nonEmpty = groups.filter(([, items]) => items.length > 0);
+
+    const createFromQuery = () => {
+        if (!query.trim()) {
+            return;
+        }
+        createTask({ title: query.trim() });
+        close();
+    };
+
+    return (
+        <DialogPrimitive.Root open={open} onOpenChange={(value) => !value && close()}>
+            <DialogPrimitive.Portal>
+                <DialogPrimitive.Overlay className="sx-scrim sx-scrim-cmdk" />
+                <DialogPrimitive.Content className="sx-cmdk-floating" aria-label="Omni-Search" onOpenAutoFocus={(event) => event.preventDefault()}>
+                    <DialogPrimitive.Title className="sr-only">Suchen</DialogPrimitive.Title>
+                    <DialogPrimitive.Description className="sr-only">Aufgaben, Projekte und Befehle finden</DialogPrimitive.Description>
+                    <Command
+                        className="sx-cmdk"
+                        shouldFilter={false}
+                        loop
+                        onKeyDown={(event) => {
+                            if (event.key === 'Tab') {
+                                event.preventDefault();
+                                const index = SCOPES.findIndex((item) => item.id === scope);
+                                setScope(SCOPES[(index + (event.shiftKey ? SCOPES.length - 1 : 1)) % SCOPES.length].id);
+                            } else if (event.key === 'Backspace' && input === '' && scope !== 'all') {
+                                setScope('all');
+                            } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && nonEmpty.length === 0) {
+                                event.preventDefault();
+                                createFromQuery();
+                            }
+                        }}
+                    >
+                        <div className="sx-cmdk-input">
+                            <Icon name="search" size={16} />
+                            {activeScope !== 'all' && <span className="sx-cmdk-scope">{SCOPES.find((item) => item.id === activeScope)?.label}</span>}
+                            <Command.Input autoFocus value={input} onValueChange={setInput} placeholder="Suchen oder Befehl eingeben…" />
+                            <Kbd keys="esc" size="sm" />
+                        </div>
+                        <div className="sx-cmdk-scopes" role="tablist">
+                            {SCOPES.map((item) => (
+                                <button key={item.id} type="button" role="tab" aria-selected={activeScope === item.id} className={cx('sx-chip', activeScope === item.id && 'is-on')} onClick={() => setScope(item.id)}>
+                                    {item.label}
+                                    {item.prefix && <span className="sx-chip-prefix">{item.prefix === '>' ? '>' : `${item.prefix}:`}</span>}
+                                </button>
+                            ))}
+                        </div>
+                        <Command.List className="sx-cmdk-list">
+                            {nonEmpty.length === 0 && (
+                                <div className="sx-cmdk-empty">
+                                    {needle ? (
+                                        <>
+                                            Nichts gefunden für „{query.trim()}“. <span className="sx-muted">Mit</span> <Kbd keys="mod+enter" size="sm" /> <span className="sx-muted">als neue Aufgabe anlegen.</span>
+                                        </>
+                                    ) : (
+                                        <span className="sx-muted">Tippe, um Aufgaben, Projekte und Befehle zu finden.</span>
+                                    )}
+                                </div>
+                            )}
+                            {nonEmpty.map(([group, items]) => (
+                                <Command.Group key={group} heading={GROUP_LABELS[group]} className="sx-cmdk-grp">
+                                    {items.map((item) => (
+                                        <Command.Item
+                                            key={item.id}
+                                            value={item.id}
+                                            className={cx('sx-cmdk-item', item.muted && 'is-muted')}
+                                            onSelect={() => {
+                                                close();
+                                                item.run(false);
+                                            }}
+                                        >
+                                            {item.lead ?? <EntityIcon type={item.type} />}
+                                            <span className="sx-cmdk-title">{highlight(item.title, query.trim())}</span>
+                                            {item.sub && <span className="sx-cmdk-sub">{item.sub}</span>}
+                                            <span className="sx-cmdk-meta">{item.meta}</span>
+                                            {item.shortcut ? <Kbd keys={item.shortcut} size="sm" /> : <Kbd keys="enter" size="sm" className="sx-cmdk-enter" />}
+                                        </Command.Item>
+                                    ))}
+                                </Command.Group>
+                            ))}
+                        </Command.List>
+                        <div className="sx-cmdk-foot">
+                            <span>
+                                <Kbd keys={['up', 'down']} size="sm" /> Navigieren
+                            </span>
+                            <span>
+                                <Kbd keys="enter" size="sm" /> Öffnen
+                            </span>
+                            <span>
+                                <Kbd keys="tab" size="sm" /> Bereich
+                            </span>
+                            <span className="sx-cmdk-foot-right">
+                                <Kbd keys={['>']} size="sm" /> nur Befehle
+                            </span>
+                        </div>
+                    </Command>
+                </DialogPrimitive.Content>
+            </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+    );
+}

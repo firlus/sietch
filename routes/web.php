@@ -1,7 +1,61 @@
 <?php
 
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CommentController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\Settings\InstanceController;
+use App\Http\Controllers\Settings\IntegrationsController;
+use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Setup\AccountController;
+use App\Http\Controllers\Setup\RegistrationController;
+use App\Http\Controllers\TagController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::middleware('guest')->group(function () {
+    Route::get('setup', [AccountController::class, 'create'])->name('setup.account');
+    Route::post('setup', [AccountController::class, 'store'])->name('setup.account.store');
+
+    Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('register', [RegisteredUserController::class, 'store'])->name('register.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('setup/registration', [RegistrationController::class, 'create'])->name('setup.registration');
+    Route::post('setup/registration', [RegistrationController::class, 'store'])->name('setup.registration.store');
+
+    Route::get('/', HomeController::class)->name('home');
+    Route::get('search', SearchController::class)->name('search');
+
+    Route::get('tasks/{view?}', [TaskController::class, 'index'])->whereIn('view', ['inbox', 'today', 'upcoming', 'all'])->name('tasks.index');
+    Route::post('tasks', [TaskController::class, 'store'])->name('tasks.store');
+    Route::patch('tasks/bulk', [TaskController::class, 'bulkUpdate'])->name('tasks.bulk-update');
+    Route::delete('tasks/bulk', [TaskController::class, 'bulkDestroy'])->name('tasks.bulk-destroy');
+    Route::patch('tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+    Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+    Route::post('tasks/{trashedTask}/restore', [TaskController::class, 'restore'])->name('tasks.restore');
+    Route::post('tasks/{task}/comments', [CommentController::class, 'store'])->name('comments.store');
+    Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+    Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::get('projects/{project}/tasks', [ProjectController::class, 'tasks'])->name('projects.tasks');
+    Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::patch('projects/{project}/move', [ProjectController::class, 'move'])->name('projects.move');
+    Route::patch('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
+    Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    Route::get('tags', [TagController::class, 'index'])->name('tags.index');
+    Route::post('tags', [TagController::class, 'store'])->name('tags.store');
+    Route::patch('tags/{tag}', [TagController::class, 'update'])->name('tags.update');
+    Route::delete('tags/{tag}', [TagController::class, 'destroy'])->name('tags.destroy');
+
+    Route::redirect('settings', 'settings/profile')->name('settings');
+    Route::get('settings/profile', [ProfileController::class, 'edit'])->name('settings.profile');
+    Route::get('settings/integrations', [IntegrationsController::class, 'index'])->name('settings.integrations');
+    Route::delete('settings/integrations/{clientId}', [IntegrationsController::class, 'destroy'])->name('settings.integrations.destroy');
+    Route::get('settings/instance', [InstanceController::class, 'edit'])->name('settings.instance');
+    Route::put('settings/instance', [InstanceController::class, 'update'])->name('settings.instance.update');
 });
