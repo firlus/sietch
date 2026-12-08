@@ -1,6 +1,6 @@
 import '../css/app.css';
 
-import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
+import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/react';
 import { echo } from '@inertiajs/react/echo';
 import { configureEcho } from '@laravel/echo-react';
 import { createRoot } from 'react-dom/client';
@@ -21,6 +21,16 @@ configureEcho({
 });
 
 installShortcutListener();
+
+// Links prefetch their page on hover, and the cached response carries the shared props of
+// that moment (e.g. the sidebar's project list). Any change makes those snapshots stale:
+// drop them after every saved mutation and on every live update from agents or other tabs.
+router.on('finish', (event) => {
+    if (event.detail.visit.method !== 'get') {
+        router.flushAll();
+    }
+});
+router.on('live', () => router.flushAll());
 
 const pages = import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx');
 
