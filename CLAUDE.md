@@ -168,6 +168,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Commit on your own, in small logical steps, as soon as a coherent piece of work is done (a migration with its model, an action with its tests, one UI component). Do not collect a whole feature in one commit, and do not wait to be asked.
 - Use gitmoji: one emoji, then a short imperative English summary, e.g. `✨ Add task board view`, `🐛 Fix closure table on project move`, `✅ Add MCP tool tests`, `♻️ Extract project picker`, `💄 Style detail panel`, `🔧 Expose Reverb port in Sail`, `➕ Add laravel/mcp`, `🗃️ Add tasks table`, `📝 Update design system notes`.
 - Run Pint and the relevant tests before each commit. Never commit `.env` or other secrets. Push only when asked.
+- Version tags follow semantic versioning as `vX.Y.Z` (e.g. `v0.1.0`, `v1.2.3`), always with the leading `v` and all three numbers. Pushing such a tag triggers `.github/workflows/release.yml` (multi-arch image to GHCR + GitHub release); tag only commits on `main` that passed CI.
 
 ## Design system and UX guide (mandatory)
 
