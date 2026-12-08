@@ -1,58 +1,187 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<p align="center"><img src="resources/images/brand/sietch-mark.svg" width="96" alt=""></p>
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+<h1 align="center">Sietch</h1>
 
-## About Laravel
+<p align="center">Dein selbst gehosteter Ort für alles: Aufgaben, Projekte und bald Mail, Kalender, Notizen, Kontakte und Dateien.</p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+<p align="center"><a href="https://github.com/firlus/sietch/actions/workflows/ci.yml"><img src="https://github.com/firlus/sietch/actions/workflows/ci.yml/badge.svg" alt="ci"></a></p>
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Projekte als Rückgrat.** Projekte lassen sich beliebig tief verschachteln. Was in einem Unterprojekt liegt, zählt automatisch auch zu allen übergeordneten Projekten. Emoji und Farbe pro Projekt.
+- **Aufgaben wie in Linear oder Todoist.** Status, Priorität, Fälligkeit mit Uhrzeit, Dauer, Wiederholung, Unteraufgaben, Labels, Markdown-Beschreibung, Kommentare und ein vollständiger Verlauf. Als Liste oder Board, global (Eingang, Heute, Demnächst, Alle) oder pro Projekt.
+- **Tastatur zuerst.** `⌘K` findet alles, Einzeltasten-Kürzel für jede häufige Aktion, Rechtsklick-Menüs überall, Rückgängig mit `⌘Z`.
+- **Live.** Änderungen erscheinen sofort in allen offenen Ansichten, auch wenn ein Agent sie macht.
+- **Gebaut für Agenten.** Ein MCP-Server mit Anmeldung im Browser: Claude Code, Claude Desktop und andere Clients können Projekte, Labels und Aufgaben lesen und ändern. Jede Änderung ist im Verlauf dem Agenten zugeordnet.
+- **Deins.** Läuft auf deinem Server, lädt nichts von Dritten. Wer sich registrieren darf, entscheidest du.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Installation
 
-## Learning Laravel
+Sietch läuft als Docker-Compose-Stack aus sechs Containern: App (PHP-FPM und nginx), Reverb (WebSockets für Live-Updates), Queue-Worker, Scheduler, PostgreSQL 18 und Redis. Das Image `ghcr.io/firlus/sietch` gibt es für `amd64` und `arm64`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Voraussetzungen
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Ein Server mit Docker und Docker Compose v2, mindestens 1 GB RAM.
+- Eine Domain, deren DNS auf den Server zeigt, z. B. `sietch.example.org`.
+- [Traefik](https://doc.traefik.io/traefik/) als Reverse Proxy mit einem externen Docker-Netz `web`, einem Entrypoint `websecure` und einem Zertifikats-Resolver `myresolver`. Andere Proxys gehen auch, siehe [Ohne Traefik](#ohne-traefik).
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 1. Verzeichnis und Dateien
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+mkdir -p /opt/sietch && cd /opt/sietch
+curl -fsSLO https://raw.githubusercontent.com/firlus/sietch/main/compose.production.yaml
+curl -fsSL -o .env https://raw.githubusercontent.com/firlus/sietch/main/.env.example.production
+mkdir -p storage pgsql redis && sudo chown -R 1000:1000 storage
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`storage/` enthält Logs und die Schlüssel, mit denen der MCP-Server Anmeldungen signiert. `pgsql/` und `redis/` enthalten die Daten. Alle drei gehören ins Backup.
 
-## Contributing
+Ist das Repository privat, lade die beiden Dateien über die GitHub-Oberfläche und melde Docker einmal an der Registry an: `echo $GITHUB_TOKEN | docker login ghcr.io -u <github-user> --password-stdin` (Token mit `read:packages`).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 2. `.env` ausfüllen
 
-## Code of Conduct
+Die Vorlage erklärt jeden Wert. Mindestens:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Variable | Wert |
+|---|---|
+| `APP_VERSION` | Die Version, z. B. `v1.0.0` (siehe [Releases](https://github.com/firlus/sietch/releases)) |
+| `APP_URL`, `APP_HOST` | `https://sietch.example.org` und `sietch.example.org` |
+| `APP_KEY` | `echo "base64:$(openssl rand -base64 32)"` |
+| `DB_PASSWORD` | `openssl rand -hex 24` |
+| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | `openssl rand -hex 3`, `openssl rand -hex 16`, `openssl rand -hex 32` |
+| `REVERB_CLIENT_HOST`, `REVERB_ALLOWED_ORIGINS` | deine Domain, `sietch.example.org` |
+| `MAIL_*` | SMTP für Passwort-Zurücksetzen-Mails |
 
-## Security Vulnerabilities
+### 3. Starten
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+docker compose -f compose.production.yaml up -d
+docker compose -f compose.production.yaml ps
+```
 
-## License
+Beim ersten Start legt der App-Container die Datenbank an und erzeugt die OAuth-Schlüssel. Nach etwa einer halben Minute sind alle Container `healthy`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 4. Einrichten
+
+Öffne `https://sietch.example.org`. Sietch führt dich durch die Einrichtung:
+
+1. **Konto anlegen.** Name, E-Mail, Passwort. Dieses erste Konto ist Administrator der Instanz. Eine Bestätigungsmail gibt es nicht.
+2. **Registrierung festlegen.** „Nur ich“ (Standard) oder „Andere dürfen sich registrieren“. Änderbar unter *Einstellungen › Instanz*. Jedes Konto sieht nur seine eigenen Daten.
+
+Links unten in der Sidebar steht „Live“, wenn die WebSocket-Verbindung steht.
+
+### 5. Agenten verbinden (optional)
+
+Unter *Einstellungen › MCP und Agenten* stehen die Adresse des MCP-Servers (`https://sietch.example.org/mcp`) und Anleitungen für Claude Code, Claude Desktop und andere Clients. Kurz für Claude Code:
+
+```bash
+claude mcp add --transport http --scope user sietch https://sietch.example.org/mcp
+```
+
+Dann in Claude Code `/mcp` aufrufen, „sietch“ wählen und im Browser „Erlauben“ klicken. Verbundene Clients lassen sich dort jederzeit trennen.
+
+### Updates
+
+```bash
+cd /opt/sietch
+sed -i 's/^APP_VERSION=.*/APP_VERSION=v1.1.0/' .env
+docker compose -f compose.production.yaml pull
+docker compose -f compose.production.yaml up -d
+```
+
+Migrationen laufen beim Start des App-Containers automatisch.
+
+### Backup
+
+```bash
+docker compose -f compose.production.yaml exec -T db pg_dump -U sietch sietch | gzip > sietch-$(date +%F).sql.gz
+tar czf sietch-storage-$(date +%F).tgz storage .env
+```
+
+Wiederherstellen: `.env` und `storage/` zurücklegen, Stack starten, dann `gunzip -c sietch-….sql.gz | docker compose -f compose.production.yaml exec -T db psql -U sietch sietch`.
+
+### Ohne Traefik
+
+Ohne Traefik veröffentlichst du die Ports von `app` und `reverb` nur lokal, z. B. mit einer `compose.override.yaml` neben der Compose-Datei:
+
+```yaml
+services:
+  app:
+    ports: ["127.0.0.1:8090:8080"]
+  reverb:
+    ports: ["127.0.0.1:8091:8080"]
+networks:
+  web:
+    external: false
+```
+
+Gestartet wird dann mit `docker compose -f compose.production.yaml -f compose.override.yaml up -d`; die Traefik-Labels stören nicht. Dein Proxy muss:
+
+- `https://sietch.example.org/` an `app:8080` weiterleiten,
+- `https://sietch.example.org/app/` an `reverb:8080` weiterleiten, mit WebSocket-Upgrade (`Upgrade`- und `Connection`-Header),
+- `X-Forwarded-Proto` und `X-Forwarded-For` setzen.
+
+Beispiel für Caddy:
+
+```caddy
+sietch.example.org {
+    reverse_proxy /app/* 127.0.0.1:8091
+    reverse_proxy 127.0.0.1:8090
+}
+```
+
+### Fehlersuche
+
+| Symptom | Ursache |
+|---|---|
+| App-Container startet nicht, „storage is not writable“ | `sudo chown -R 1000:1000 storage` |
+| Sidebar zeigt „Offline · Live-Updates pausiert“ | `/app/` wird nicht an Reverb geleitet, oder `REVERB_CLIENT_HOST`/`REVERB_ALLOWED_ORIGINS` passen nicht zur Domain |
+| Änderungen eines Agenten erscheinen erst nach Neuladen | Queue-Worker läuft nicht: `docker compose -f compose.production.yaml logs queue` |
+| Links und Weiterleitungen zeigen `http://` | Der Proxy setzt `X-Forwarded-Proto` nicht |
+| Claude Desktop verbindet nicht | Die Instanz muss per HTTPS aus dem Internet erreichbar sein |
+
+Logs aller Container: `docker compose -f compose.production.yaml logs -f`.
+
+## Entwicklung
+
+Lokal mit [Laravel Sail](https://laravel.com/docs/sail) (PHP 8.5, PostgreSQL 18, Redis, Mailpit):
+
+```bash
+cp .env.example .env
+docker run --rm -v "$(pwd):/app" -w /app composer:2 install --ignore-platform-reqs
+vendor/bin/sail up -d
+vendor/bin/sail artisan key:generate
+vendor/bin/sail artisan reverb:install
+vendor/bin/sail artisan passport:keys
+vendor/bin/sail artisan migrate
+vendor/bin/sail npm install
+vendor/bin/sail composer run dev
+```
+
+`composer run dev` startet Vite, Reverb, den Queue-Worker und die Logs. Dann <http://localhost> öffnen: Die Einrichtung beginnt.
+
+| Befehl | |
+|---|---|
+| `vendor/bin/sail artisan test --compact` | Tests (PHPUnit) |
+| `vendor/bin/sail bin pint --dirty` | Code formatieren |
+| `vendor/bin/sail npm run types` | TypeScript prüfen |
+| `vendor/bin/sail npm run build` | Typen prüfen und Assets bauen |
+
+Konventionen, Architektur und der Verweis auf das Designsystem stehen in [CLAUDE.md](CLAUDE.md). Commits folgen [gitmoji](https://gitmoji.dev).
+
+### Releases
+
+Jeder Push läuft durch [ci](.github/workflows/ci.yml) (Pint, TypeScript und Build, Tests auf PostgreSQL). Ein Tag `v*` baut zusätzlich das Image für `amd64` und `arm64`, veröffentlicht es als `ghcr.io/firlus/sietch:<tag>` und `:latest` und legt ein GitHub-Release an:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+## Aufbau
+
+Laravel 13, Inertia 3 mit React 19 und TypeScript, Tailwind 4, Laravel Reverb, Laravel MCP mit Passport (OAuth 2.1), PostgreSQL und Redis.
+
+| Bereich | Wo |
+|---|---|
+| Fachlogik (eine Action pro Änderung, genutzt von UI und MCP) | `app/Actions` |
+| MCP-Server und Tools | `app/Mcp` |
+| Live-Updates | `app/Events/EntityChanged.php`, `routes/channels.php` |
+| Oberfläche und Komponenten des Designsystems | `resources/js/pages`, `resources/js/ui` |
