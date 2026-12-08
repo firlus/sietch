@@ -15,7 +15,7 @@
 
 ## Installation
 
-Sietch läuft als Docker-Compose-Stack aus sechs Containern: App (PHP-FPM und nginx), Reverb (WebSockets für Live-Updates), Queue-Worker, Scheduler, PostgreSQL 18 und Redis. Das Image `ghcr.io/firlus/sietch` gibt es für `amd64` und `arm64`.
+Sietch läuft als Docker-Compose-Stack aus sechs Containern: App (PHP-FPM und nginx), Reverb (WebSockets für Live-Updates), Queue-Worker, Scheduler, PostgreSQL 18 und Redis. Das Image `ghcr.io/firlus/sietch` gibt es für `amd64`.
 
 ### Voraussetzungen
 
@@ -169,7 +169,7 @@ Konventionen, Architektur und der Verweis auf das Designsystem stehen in [CLAUDE
 
 ### Releases
 
-Jeder Push läuft durch [ci](.github/workflows/ci.yml) (Pint, TypeScript und Build, Tests auf PostgreSQL). Ein Tag `v*` baut zusätzlich das Image für `amd64` und `arm64`, veröffentlicht es als `ghcr.io/firlus/sietch:<tag>` und `:latest` und legt ein GitHub-Release an:
+Jeder Push läuft durch [ci](.github/workflows/ci.yml) (Pint, TypeScript und Build, Tests auf PostgreSQL). Ein Tag `v*` baut zusätzlich das Image für `amd64`, veröffentlicht es als `ghcr.io/firlus/sietch:<tag>` und `:latest` und legt ein GitHub-Release an:
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
