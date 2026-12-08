@@ -1,0 +1,47 @@
+import { useSyncExternalStore } from 'react';
+import type { Project, Task } from '@/types';
+
+/**
+ * State of the app-wide overlays, so any component (a context menu, a
+ * shortcut, the palette) can open them.
+ */
+export type UiState = {
+    palette: { open: boolean; query?: string };
+    shortcuts: boolean;
+    datePicker: { tasks: Task[] } | null;
+    projectDialog: { project?: Project; parentId?: string | null } | null;
+    deleteProject: Project | null;
+    newTask: { defaults: Record<string, unknown> } | null;
+    sidebarCollapsed: boolean;
+};
+
+let state: UiState = {
+    palette: { open: false },
+    shortcuts: false,
+    datePicker: null,
+    projectDialog: null,
+    deleteProject: null,
+    newTask: null,
+    sidebarCollapsed: false,
+};
+const listeners = new Set<() => void>();
+
+export function setUi(patch: Partial<UiState>): void {
+    state = { ...state, ...patch };
+    listeners.forEach((listener) => listener());
+}
+
+export function getUi(): UiState {
+    return state;
+}
+
+export function useUi<T>(select: (state: UiState) => T): T {
+    return useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+
+            return () => listeners.delete(listener);
+        },
+        () => select(state),
+    );
+}

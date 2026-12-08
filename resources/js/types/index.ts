@@ -1,0 +1,102 @@
+export type LabelColor = 'gray' | 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'violet' | 'pink';
+
+export const LABEL_COLORS: LabelColor[] = ['gray', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'violet', 'pink'];
+
+export type TaskStatus = 'backlog' | 'todo' | 'progress' | 'waiting' | 'done' | 'canceled';
+
+export const TASK_STATUSES: TaskStatus[] = ['backlog', 'todo', 'progress', 'waiting', 'done', 'canceled'];
+
+export type Priority = 'none' | 'low' | 'medium' | 'high' | 'urgent';
+
+/** Order used by menus and the 1–4 / 0 shortcuts: urgent first. */
+export const PRIORITIES: Priority[] = ['urgent', 'high', 'medium', 'low', 'none'];
+
+export type AuthUser = {
+    id: number;
+    name: string;
+    email: string;
+    is_super_admin: boolean;
+};
+
+export type Project = {
+    id: string;
+    parent_id: string | null;
+    name: string;
+    emoji: string | null;
+    /** A label color key or a custom "#rrggbb" value. */
+    color: string;
+    position: number;
+    archived_at: string | null;
+    open_task_count: number;
+};
+
+export type Tag = {
+    id: string;
+    name: string;
+    color: string;
+    /** Null means a global tag; otherwise the tag belongs to this project's subtree. */
+    project_id: string | null;
+};
+
+export type Task = {
+    id: string;
+    number: number;
+    key: string;
+    title: string;
+    description: string | null;
+    status: TaskStatus;
+    priority: Priority;
+    project_id: string | null;
+    parent_id: string | null;
+    due_date: string | null;
+    due_time: string | null;
+    start_date: string | null;
+    duration_minutes: number | null;
+    recurrence_rule: string | null;
+    recurrence_label: string | null;
+    recurrence_mode: 'fixed' | 'after_completion';
+    position: number;
+    tag_ids: string[];
+    subtask_count: number;
+    subtask_done_count: number;
+    comment_count: number;
+    completed_at: string | null;
+    created_at: string;
+    updated_at: string;
+};
+
+export type Actor = {
+    type: 'user' | 'agent';
+    name: string;
+};
+
+export type Comment = {
+    id: string;
+    body: string;
+    actor: Actor;
+    created_at: string;
+};
+
+export type Activity = {
+    id: string;
+    event: string;
+    changes: Record<string, { from: unknown; to: unknown }> | null;
+    actor: Actor;
+    created_at: string;
+};
+
+export type SharedProps = {
+    appName: string;
+    auth: { user: AuthUser | null };
+    instance: { registrationOpen: boolean };
+    /** Only present inside the authenticated workspace. */
+    projects?: Project[];
+    tags?: Tag[];
+};
+
+declare module '@inertiajs/core' {
+    export interface InertiaConfig {
+        sharedPageProps: SharedProps;
+        flashDataType: { toast?: { title: string; tone?: 'neutral' | 'success' | 'danger' | 'warning' | 'info'; description?: string }; created?: string };
+    }
+}
