@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A container for entities of every type. Projects nest without limit; an
+ * entity in a project also belongs to every ancestor of that project. The
+ * hierarchy is mirrored in the `project_paths` closure table.
+ *
+ * @property string $id
+ * @property int $user_id
+ * @property string|null $parent_id
+ * @property string $name
+ * @property string|null $emoji
+ * @property string $color
+ * @property float $position
+ * @property Carbon|null $archived_at
+ */
+#[Fillable(['parent_id', 'name', 'emoji', 'color', 'position', 'archived_at'])]
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use HasFactory, HasUlids, SoftDeletes;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'color' => 'gray',
+        'position' => 0,
+    ];
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Project, $this>
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'parent_id');
+    }
+
+    /**
+     * @return HasMany<Project, $this>
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(Project::class, 'parent_id');
+    }
+
+    /**
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    /**
+     * @return HasMany<Tag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
+    }
+
+    /**
+     * @param  Builder<Project>  $query
+     */
+    public function scopeOwnedBy(Builder $query, User|int $user): void
+    {
+        $query->where('user_id', $user instanceof User ? $user->id : $user);
+    }
+
+    /**
+     * @param  Builder<Project>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    /**
+     * IDs of this project and all its descendants.
+     *
+     * @return array<int, string>
+     */
+    public function subtreeIds(): array
+    {
+        return DB::table('project_paths')->where('ancestor_id', $this->id)->pluck('descendant_id')->all();
+    }
+
+    /**
+     * IDs of this project and all its ancestors, nearest first.
+     *
+     * @return array<int, string>
+     */
+    public function lineageIds(): array
+    {
+        return static::lineageIdsFor($this->id);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function lineageIdsFor(?string $projectId): array
+    {
+        if ($projectId === null) {
+            return [];
+        }
+
+        return DB::table('project_paths')->where('descendant_id', $projectId)->orderBy('depth')->pluck('ancestor_id')->all();
+    }
+
+    /**
+     * Ancestors from the root down to the direct parent, for breadcrumbs.
+     *
+     * @return Collection<int, Project>
+     */
+    public function ancestors(): Collection
+    {
+        $ids = array_reverse(array_slice($this->lineageIds(), 1));
+
+        return static::query()->whereIn('id', $ids)->get()->sortBy(fn (Project $project) => array_search($project->id, $ids, true))->values();
+    }
+
+    /**
+     * Whether `$candidate` is this project or lies inside its subtree.
+     */
+    public function containsProject(string $candidateId): bool
+    {
+        return DB::table('project_paths')->where('ancestor_id', $this->id)->where('descendant_id', $candidateId)->exists();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'position' => 'float',
+            'archived_at' => 'datetime',
+        ];
+    }
+}
