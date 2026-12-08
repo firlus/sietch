@@ -18,6 +18,10 @@
             })();
         </script>
 
+        <script>
+            window.SietchConfig = @json(['reverb' => ['key' => config('broadcasting.connections.reverb.key'), ...config('broadcasting.connections.reverb.client')]]);
+        </script>
+
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
         <x-inertia::head>

@@ -35,6 +35,13 @@ return [
             'key' => env('REVERB_APP_KEY'),
             'secret' => env('REVERB_APP_SECRET'),
             'app_id' => env('REVERB_APP_ID'),
+            // Where browsers connect. Read at runtime (not baked into the JS build), so one
+            // image works on any domain. Defaults to the server-side values for local dev.
+            'client' => [
+                'host' => env('REVERB_CLIENT_HOST', env('REVERB_HOST')),
+                'port' => (int) env('REVERB_CLIENT_PORT', env('REVERB_PORT', 443)),
+                'scheme' => env('REVERB_CLIENT_SCHEME', env('REVERB_SCHEME', 'https')),
+            ],
             'options' => [
                 'host' => env('REVERB_HOST'),
                 'port' => env('REVERB_PORT', 443),

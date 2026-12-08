@@ -1,8 +1,7 @@
 /// <reference types="vite/client" />
 
-interface ImportMetaEnv {
-    readonly VITE_REVERB_APP_KEY: string;
-    readonly VITE_REVERB_HOST: string;
-    readonly VITE_REVERB_PORT?: string;
-    readonly VITE_REVERB_SCHEME?: string;
+interface Window {
+    SietchConfig: {
+        reverb: { key: string; host: string; port: number; scheme: 'http' | 'https' };
+    };
 }

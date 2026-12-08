@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a reverse proxy (Traefik, Caddy, nginx) that terminates TLS.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             EnsureInstanceIsSetUp::class,
             HandleInertiaRequests::class,
