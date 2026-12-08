@@ -162,8 +162,3 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 </laravel-boost-guidelines>
 
 # Project guidelines (outside the Boost block, survives `boost:update`)
-
-## Filament UX rules (mandatory)
-
-- Before planning, creating or editing anything under `app/Filament/**`, panel providers, `app/Enums/**` or Filament views, read `.ai/rules/filament-ux.md` and follow it. `.ai/rules/index.md` maps paths to rule files.
-- Apply the review checklist in section 12 of that file to every Filament screen you build or change, and mention any rule you deliberately deviate from in one line.
