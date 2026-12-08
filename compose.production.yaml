@@ -1,0 +1,133 @@
+# Sietch – production behind Traefik (external network "web", certificate resolver "myresolver").
+#
+# The deploy directory holds this file and a .env (template: .env.example.production).
+#   docker compose -f compose.production.yaml up -d
+#
+# Once, before the first start:
+#   mkdir -p storage pgsql redis && sudo chown -R 1000:1000 storage
+#   docker compose -f compose.production.yaml up -d
+# Then open https://$APP_HOST: the first account you create becomes the administrator.
+
+name: "sietch-production"
+
+x-app: &app
+  image: "${SIETCH_IMAGE:-ghcr.io/firlus/sietch}:${APP_VERSION:?set APP_VERSION, e.g. v1.0.0}"
+  restart: always
+  env_file:
+    - .env
+  environment: &app-env
+    DB_HOST: "db"
+    REDIS_HOST: "redis"
+    # The app talks to Reverb inside the Docker network; browsers use REVERB_CLIENT_* (.env).
+    REVERB_HOST: "reverb"
+    REVERB_PORT: "8080"
+    REVERB_SCHEME: "http"
+  volumes:
+    - "./storage:/var/www/html/storage"
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks:
+    - internal
+
+services:
+  app:
+    <<: *app
+    networks:
+      - web
+      - internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=web"
+      - "traefik.http.routers.sietch.rule=Host(`${APP_HOST}`)"
+      - "traefik.http.routers.sietch.entrypoints=websecure"
+      - "traefik.http.routers.sietch.tls.certresolver=myresolver"
+      - "traefik.http.routers.sietch.service=sietch"
+      - "traefik.http.services.sietch.loadbalancer.server.port=8080"
+
+  # WebSocket server for live updates. Browsers reach it on the same domain under /app/.
+  reverb:
+    <<: *app
+    command: ["php", "/var/www/html/artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    environment:
+      <<: *app-env
+      AUTORUN_ENABLED: "false"
+    networks:
+      - web
+      - internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=web"
+      - "traefik.http.routers.sietch-reverb.rule=Host(`${APP_HOST}`) && PathPrefix(`/app/`)"
+      - "traefik.http.routers.sietch-reverb.entrypoints=websecure"
+      - "traefik.http.routers.sietch-reverb.tls.certresolver=myresolver"
+      - "traefik.http.routers.sietch-reverb.priority=100"
+      - "traefik.http.routers.sietch-reverb.service=sietch-reverb"
+      - "traefik.http.services.sietch-reverb.loadbalancer.server.port=8080"
+    healthcheck:
+      test: ["CMD", "healthcheck-reverb"]
+      start_period: 10s
+
+  # Sends the live-update broadcasts (and later mail, sync and other background jobs).
+  queue:
+    <<: *app
+    command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    environment:
+      <<: *app-env
+      AUTORUN_ENABLED: "false"
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      start_period: 10s
+
+  scheduler:
+    <<: *app
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    environment:
+      <<: *app-env
+      AUTORUN_ENABLED: "false"
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 10s
+
+  db:
+    image: "postgres:18-alpine"
+    restart: always
+    environment:
+      POSTGRES_DB: "${DB_DATABASE}"
+      POSTGRES_USER: "${DB_USERNAME}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    volumes:
+      - "./pgsql:/var/lib/postgresql"
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      start_period: 1m
+      interval: 10s
+      retries: 3
+      timeout: 5s
+
+  redis:
+    image: "redis:7-alpine"
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - "./redis:/data"
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      start_period: 10s
+      interval: 10s
+      retries: 3
+      timeout: 5s
+
+networks:
+  web:
+    external: true
+  internal:
+    internal: true
