@@ -221,3 +221,39 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - All writes go through action classes in `app/Actions/<Domain>`, called by both web controllers and MCP tools (`app/Mcp/Tools`). Actions validate, check ownership, record activity (`HasActivity`, with an `App\Support\Actor` for user vs. agent) and publish `App\Events\EntityChanged` via `App\Support\LiveUpdates`.
 - Every new entity type: belongs to at most one project (`BelongsToProject` trait, closure table `project_paths`), gets tags/comments/activity traits, live updates, a section in the project overview, and full MCP tools registered in `App\Mcp\Servers\SietchServer`.
+
+## Sietch tasks (mandatory)
+
+Sietch development is planned and tracked in Sietch itself, on https://sietch.firl.us via the Sietch MCP connector (`mcp__claude_ai_Sietch__*`).
+
+- **Project:** every Sietch development task goes into **Persönliches › Hobbyprojekte › Sietch** (ID `01m9bqmpdfdh8rya6zydtym7a4`).
+- **Labels:** exactly one type label, global `feature` or `bugfix`, plus the milestone label of the target version: the project label `vX.Y.0` in the Sietch project (create it there when it does not exist yet, color blue). Backlog ideas get the type label only and status `backlog`.
+- **Priority:** `high` for blockers and bugs in production, `medium` by default, `low` for chores.
+- **Order:** create tasks in implementation order; each task's "Kontext" names the TSK keys it depends on.
+- **Content:** a task must be implementable by an agent that has only the repository and the task. Write the description in German with exactly these sections:
+
+```
+## Ziel
+One or two sentences: what exists afterwards, and why.
+
+## Kontext
+- Where it fits in the milestone; dependencies (TSK keys) that must be done first.
+- Existing code to reuse, with paths (patterns to copy, helpers, components).
+- Relevant design-system chapters (artifact `ffa18b9a-82b6-4f5d-aaa6-cb36bd721835`, `project/guide/…`).
+
+## Umsetzung
+Concrete steps with file paths, class/method names, table columns with types, routes,
+prop shapes, MCP tool names and parameters, edge cases and decisions already made (with reasons).
+
+## Akzeptanzkriterien
+- [ ] Checkable statements of behaviour (user and agent view).
+
+## Tests
+Test files and cases to write, including failure cases.
+
+## Abschluss
+Pint, narrowed tests, `npm run build` when frontend is touched, small gitmoji commits,
+then complete the task via `tasks_complete`.
+```
+
+- **Working on tasks:** take them in order, set the task to `progress` when starting, add a comment for noteworthy decisions or deviations, and complete it when done.
