@@ -169,6 +169,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Use gitmoji: one emoji, then a short imperative English summary, e.g. `✨ Add task board view`, `🐛 Fix closure table on project move`, `✅ Add MCP tool tests`, `♻️ Extract project picker`, `💄 Style detail panel`, `🔧 Expose Reverb port in Sail`, `➕ Add laravel/mcp`, `🗃️ Add tasks table`, `📝 Update design system notes`.
 - Run Pint and the relevant tests before each commit. Never commit `.env` or other secrets. Push only when asked.
 - Version tags follow semantic versioning as `vX.Y.Z` (e.g. `v0.1.0`, `v1.2.3`), always with the leading `v` and all three numbers. Pushing such a tag triggers `.github/workflows/release.yml` (multi-arch image to GHCR + GitHub release); tag only commits on `main` that passed CI.
+- After pushing a tag, do not watch or wait for the CI/release runs: report the push and continue with the next piece of work. Only look at a run when the user asks or a failure is reported.
 
 ## Design system and UX guide (mandatory)
 
