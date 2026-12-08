@@ -2,17 +2,21 @@
     "agents": [
         "claude_code"
     ],
-    "cloud": true,
+    "cloud": false,
     "guidelines": true,
     "mcp": true,
     "nightwatch": false,
-    "packages": [],
     "sail": true,
     "skills": [
         "infer-conventions",
-        "deploying-to-cloud",
+        "fortify-development",
         "laravel-best-practices",
         "testing-best-practices",
+        "mcp-development",
+        "passport-development",
+        "inertia-react-development",
+        "echo-react-development",
+        "echo-development",
         "tailwindcss-development"
     ]
 }
