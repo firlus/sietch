@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useConnectionStatus } from '@laravel/echo-react';
 import { useEffect, useMemo, useState } from 'react';
+import { newEntityEntries, useNewEntityContext } from '@/lib/create-actions';
 import { useDragSource, useDropZone, type DragData } from '@/lib/dnd';
 import { moveProject, projectMenu, projectTree, type ProjectNode } from '@/lib/projects';
 import { updateTasks } from '@/lib/tasks';
@@ -132,6 +133,7 @@ export function AppSidebar() {
     const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')));
     const [showArchived, setShowArchived] = useState(false);
     const sync = useSyncState();
+    const createContext = useNewEntityContext();
 
     const visible = useMemo(() => projects.filter((project) => showArchived || !project.archived_at), [projects, showArchived]);
     const nodes = useMemo(() => projectTree(visible, collapsed), [visible, collapsed]);
@@ -179,7 +181,7 @@ export function AppSidebar() {
                     ]}
                 />
                 <span className="sx-side-top-actions">
-                    <IconButton icon="square-pen" label="Neue Aufgabe" shortcut="C" size="sm" onClick={() => setUi({ newTask: { defaults: {} } })} />
+                    <DropdownMenu align="end" items={newEntityEntries(createContext)} trigger={<IconButton icon="plus" label="Neu" size="sm" />} />
                     <Avatar name={user?.name ?? '?'} size={20} />
                 </span>
             </div>

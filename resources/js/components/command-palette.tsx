@@ -7,7 +7,7 @@ import { createTask, openTaskPanel, type OpenTask } from '@/lib/tasks';
 
 export { openTaskPanel };
 import { toggleTheme } from '@/lib/theme';
-import { createDoc, createFolder } from '@/lib/docs';
+import { newEntityActions, useNewEntityContext } from '@/lib/create-actions';
 import { linkEntities, openEntity } from '@/lib/link-actions';
 import { recentEntities } from '@/lib/recent';
 import { setUi, useUi } from '@/lib/ui-store';
@@ -144,8 +144,7 @@ export function CommandPalette() {
 
     const close = () => setUi({ palette: { open: false } });
     const currentEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.doc ? { type: 'doc', id: props.doc.doc.id } : props.openDoc ? { type: 'doc', id: props.openDoc.doc.id } : null;
-    const currentProjectId = props.project?.id ?? null;
-    const inDocs = props.tree !== undefined || props.inbox !== undefined;
+    const createContext = useNewEntityContext();
     const go = (href: string) => () => router.visit(href);
 
     const actions: Item[] = useMemo(() => {
@@ -164,10 +163,7 @@ export function CommandPalette() {
         });
 
         return [
-            command('new-task', 'Neue Aufgabe', 'plus', () => setUi({ newTask: { defaults: {} } }), 'C', 'erstellen anlegen task'),
-            command('new-doc', 'Neuer Doc', 'notebook', () => createDoc(currentProjectId ? { project_id: currentProjectId } : {}), undefined, 'dokument notiz erstellen anlegen'),
-            ...(inDocs ? [command('new-folder', 'Neuer Ordner', 'folder-plus', () => createFolder({ project_id: currentProjectId }), undefined, 'docs ordner')] : []),
-            command('new-project', 'Neues Projekt', 'folder-plus', () => setUi({ projectDialog: {} }), undefined, 'erstellen anlegen'),
+            ...newEntityActions(createContext).map((action) => command(action.id, action.command, action.icon, action.run, action.shortcut, action.keywords)),
             command('home', 'Zur Übersicht', 'house', go('/'), 'G H', 'dashboard start'),
             command('inbox', 'Zum Eingang', 'inbox', go('/tasks/inbox'), 'G I'),
             command('today', 'Heute fällig', 'calendar', go('/tasks/today'), 'G T', 'aufgaben'),
@@ -180,7 +176,7 @@ export function CommandPalette() {
             command('theme', 'Hell / Dunkel wechseln', 'sun', () => toggleTheme(), 'mod+shift+l', 'theme dunkel hell farbe'),
             command('shortcuts', 'Alle Tastenkürzel', 'command', () => setUi({ shortcuts: true }), '?', 'hilfe tasten'),
         ];
-    }, [currentProjectId, inDocs]);
+    }, [createContext.projectId, createContext.inDocs]);
 
     const projectItems: Item[] = useMemo(
         () =>
