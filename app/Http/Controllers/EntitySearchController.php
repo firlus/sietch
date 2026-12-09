@@ -16,7 +16,7 @@ class EntitySearchController extends Controller
         $query = trim((string) $request->query('q', ''));
         $types = array_values(array_filter(explode(',', (string) $request->query('types', ''))));
 
-        $results = array_map(Entities::present(...), Entities::search($request->user(), $query, $types));
+        $results = Entities::searchPresented($request->user(), $query, $types);
 
         return response()->json(['results' => $results]);
     }

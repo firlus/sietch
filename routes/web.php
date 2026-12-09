@@ -8,7 +8,6 @@ use App\Http\Controllers\EntitySearchController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\ProjectController;
-use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Settings\InstanceController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -31,7 +30,6 @@ Route::middleware('auth')->group(function () {
     Route::post('setup/registration', [RegistrationController::class, 'store'])->name('setup.registration.store');
 
     Route::get('/', HomeController::class)->name('home');
-    Route::get('search', SearchController::class)->name('search');
     Route::get('entities/search', EntitySearchController::class)->name('entities.search');
     Route::post('links', [LinkController::class, 'store'])->name('links.store');
     Route::delete('links/{link}', [LinkController::class, 'destroy'])->name('links.destroy');

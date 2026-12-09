@@ -5,6 +5,7 @@ import { projectPath } from '@/lib/projects';
 import { useShortcuts } from '@/lib/shortcuts';
 import { copyText, dueEntries, priorityEntries, projectEntries, statusEntries, tagEntries, taskMenu } from '@/lib/task-actions';
 import { completeTasks, createTask, taskUrl, updateTasks, type OpenTask } from '@/lib/tasks';
+import { rememberEntity } from '@/lib/recent';
 import { setUi } from '@/lib/ui-store';
 import { useAutosave } from '@/lib/use-autosave';
 import type { MentionMap, Project, Tag, Task } from '@/types';
@@ -199,6 +200,9 @@ function TaskTimeline({ open }: { open: OpenTask }) {
 /** The detail panel (420 px) for one task. */
 export function TaskDetail({ open, projects, tags, onClose }: { open: OpenTask; projects: Project[]; tags: Tag[]; onClose: () => void }) {
     const { task } = open;
+    useEffect(() => {
+        rememberEntity({ type: 'task', id: task.id, title: task.title, subtitle: task.key, url: `/tasks/all?open=${task.key}`, icon: 'circle-check', closed: task.status === 'done' || task.status === 'canceled', trashed: false });
+    }, [task]);
     const [recurrenceDialog, setRecurrenceDialog] = useState(false);
     const project = projects.find((item) => item.id === task.project_id);
     const taskTags = tags.filter((tag) => task.tag_ids.includes(tag.id));

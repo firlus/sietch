@@ -88,7 +88,7 @@ final class Entities
                 'task' => preg_match('/^(?:'.Task::KEY_PREFIX.'-|#)(\d+)$/i', $query, $matches)
                     ? $builder->where('number', (int) $matches[1])
                     : $builder->whereLike('title', "%{$query}%"),
-                'doc' => $builder->whereLike('title', "%{$query}%"),
+                'doc' => $builder->where(fn (Builder $inner) => $inner->whereLike('title', "%{$query}%")->orWhereLike('body', "%{$query}%")),
                 'project' => $builder->whereLike('name', "%{$query}%"),
                 default => null,
             };
@@ -96,9 +96,47 @@ final class Entities
             array_push($results, ...$builder->latest('updated_at')->limit($limit)->get()->all());
         }
 
-        usort($results, fn (Linkable&Model $a, Linkable&Model $b) => [$a->linkIsClosed(), $b->updated_at?->getTimestamp() ?? 0] <=> [$b->linkIsClosed(), $a->updated_at?->getTimestamp() ?? 0]);
+        $titleMiss = fn (Linkable $entity) => $query !== '' && mb_stripos($entity->linkTitle(), $query) === false && ! ($entity instanceof Task && mb_strtolower($entity->key) === mb_strtolower($query));
+        usort($results, fn (Linkable&Model $a, Linkable&Model $b) => [$a->linkIsClosed(), $titleMiss($a), $b->updated_at?->getTimestamp() ?? 0] <=> [$b->linkIsClosed(), $titleMiss($b), $a->updated_at?->getTimestamp() ?? 0]);
 
         return array_slice($results, 0, $limit);
+    }
+
+    /**
+     * Search results as the palette and the mention picker show them; doc
+     * content hits carry a `snippet` around the first match.
+     *
+     * @param  array<int, string>  $types
+     * @return array<int, array<string, mixed>>
+     */
+    public static function searchPresented(User $user, string $query, array $types = [], int $limit = 20): array
+    {
+        return array_map(function (Model&Linkable $entity) use ($query) {
+            $presented = self::present($entity);
+            if ($entity instanceof Doc && trim($query) !== '' && mb_stripos($entity->title, trim($query)) === false) {
+                $presented['snippet'] = self::snippet($entity->body, trim($query));
+            }
+
+            return $presented;
+        }, self::search($user, $query, $types, $limit));
+    }
+
+    /**
+     * Plain text around the first match, mention tokens replaced by their alias or removed.
+     */
+    public static function snippet(string $body, string $query, int $radius = 60): ?string
+    {
+        $text = preg_replace('/\[\[[a-z_]+:[^\]|]+\|([^\]]+)\]\]/u', '$1', $body) ?? $body;
+        $text = preg_replace('/\[\[[^\]]*\]\]/u', '…', $text) ?? $text;
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        $position = mb_stripos($text, $query);
+        if ($position === false) {
+            return null;
+        }
+        $start = max(0, $position - $radius);
+        $excerpt = mb_substr($text, $start, mb_strlen($query) + 2 * $radius);
+
+        return ($start > 0 ? '…' : '').$excerpt.($start + mb_strlen($excerpt) < mb_strlen($text) ? '…' : '');
     }
 
     /**

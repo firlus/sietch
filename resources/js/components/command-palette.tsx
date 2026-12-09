@@ -7,9 +7,11 @@ import { createTask, openTaskPanel, type OpenTask } from '@/lib/tasks';
 
 export { openTaskPanel };
 import { toggleTheme } from '@/lib/theme';
-import { linkEntities } from '@/lib/link-actions';
+import { createDoc, createFolder } from '@/lib/docs';
+import { linkEntities, openEntity } from '@/lib/link-actions';
+import { recentEntities } from '@/lib/recent';
 import { setUi, useUi } from '@/lib/ui-store';
-import type { EntityRef, Task } from '@/types';
+import type { Doc, EntityRef, Project, Task } from '@/types';
 import type { IconName } from '@/ui/icons';
 import { cx, EntityIcon, Icon, Kbd, LabelDot, StatusIcon, type EntityType } from '@/ui/primitives';
 
@@ -26,16 +28,17 @@ type Item = {
     run: (inSidePanel: boolean) => void;
 };
 
-type Scope = 'all' | 'action' | 'task' | 'project';
+type Scope = 'all' | 'action' | 'task' | 'doc' | 'project';
 
 const SCOPES: Array<{ id: Scope; label: string; prefix?: string }> = [
     { id: 'all', label: 'Alles' },
     { id: 'task', label: 'Aufgaben', prefix: 't' },
+    { id: 'doc', label: 'Docs', prefix: 'd' },
     { id: 'project', label: 'Projekte', prefix: 'j' },
     { id: 'action', label: 'Befehle', prefix: '>' },
 ];
 
-const GROUP_LABELS: Record<string, string> = { action: 'Befehle', task: 'Aufgaben', project: 'Projekte', more: 'Weitere Treffer', link: 'Verknüpfen mit …' };
+const GROUP_LABELS: Record<string, string> = { recent: 'Zuletzt geöffnet', action: 'Befehle', task: 'Aufgaben', doc: 'Docs', project: 'Projekte', more: 'Weitere Treffer', link: 'Verknüpfen mit …' };
 
 /** "task:ULID" item IDs → entity reference, for linking. */
 function entityOf(itemId: string): { type: string; id: string } | null {
@@ -66,13 +69,13 @@ export function CommandPalette() {
     const open = useUi((state) => state.palette.open);
     const initialQuery = useUi((state) => state.palette.query);
     const linkFrom = useUi((state) => state.palette.linkFrom);
-    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null; doc?: { doc: { id: string } } | null }>();
+    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null; doc?: { doc: { id: string } } | null; openDoc?: { doc: { id: string } } | null; project?: Project; recent?: Doc[]; tree?: { docs: Doc[] }; inbox?: { docs: Doc[] } }>();
     const [selected, setSelected] = useState('');
     const [entities, setEntities] = useState<EntityRef[]>([]);
     const projects = props.projects ?? [];
     const [input, setInput] = useState('');
     const [scope, setScope] = useState<Scope>('all');
-    const [remote, setRemote] = useState<Task[]>([]);
+    const [remote, setRemote] = useState<EntityRef[]>([]);
     const abort = useRef<AbortController | null>(null);
 
     useEffect(() => {
@@ -90,9 +93,9 @@ export function CommandPalette() {
         activeScope = 'action';
         query = input.slice(1).trimStart();
     } else {
-        const match = /^([tj]):\s*(.*)$/i.exec(input);
+        const match = /^([tjd]):\s*(.*)$/i.exec(input);
         if (match) {
-            activeScope = match[1].toLowerCase() === 't' ? 'task' : 'project';
+            activeScope = ({ t: 'task', j: 'project', d: 'doc' } as const)[match[1].toLowerCase() as 't' | 'j' | 'd'];
             query = match[2];
         }
     }
@@ -108,9 +111,10 @@ export function CommandPalette() {
         const controller = new AbortController();
         abort.current = controller;
         const timer = window.setTimeout(() => {
-            fetch(`/search?q=${encodeURIComponent(query.trim())}`, { headers: { Accept: 'application/json' }, signal: controller.signal })
-                .then((response) => (response.ok ? response.json() : { tasks: [] }))
-                .then((data: { tasks: Task[] }) => setRemote(data.tasks))
+            const types = activeScope === 'all' ? 'task,doc' : activeScope;
+            fetch(`/entities/search?q=${encodeURIComponent(query.trim())}&types=${types}`, { headers: { Accept: 'application/json' }, signal: controller.signal })
+                .then((response) => (response.ok ? response.json() : { results: [] }))
+                .then((data: { results: EntityRef[] }) => setRemote(data.results))
                 .catch(() => undefined);
         }, 150);
 
@@ -139,7 +143,9 @@ export function CommandPalette() {
     }, [open, linkFrom, input]);
 
     const close = () => setUi({ palette: { open: false } });
-    const openEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.doc ? { type: 'doc', id: props.doc.doc.id } : null;
+    const currentEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.doc ? { type: 'doc', id: props.doc.doc.id } : props.openDoc ? { type: 'doc', id: props.openDoc.doc.id } : null;
+    const currentProjectId = props.project?.id ?? null;
+    const inDocs = props.tree !== undefined || props.inbox !== undefined;
     const go = (href: string) => () => router.visit(href);
 
     const actions: Item[] = useMemo(() => {
@@ -159,19 +165,22 @@ export function CommandPalette() {
 
         return [
             command('new-task', 'Neue Aufgabe', 'plus', () => setUi({ newTask: { defaults: {} } }), 'C', 'erstellen anlegen task'),
+            command('new-doc', 'Neuer Doc', 'notebook', () => createDoc(currentProjectId ? { project_id: currentProjectId } : {}), undefined, 'dokument notiz erstellen anlegen'),
+            ...(inDocs ? [command('new-folder', 'Neuer Ordner', 'folder-plus', () => createFolder({ project_id: currentProjectId }), undefined, 'docs ordner')] : []),
             command('new-project', 'Neues Projekt', 'folder-plus', () => setUi({ projectDialog: {} }), undefined, 'erstellen anlegen'),
             command('home', 'Zur Übersicht', 'house', go('/'), 'G H', 'dashboard start'),
             command('inbox', 'Zum Eingang', 'inbox', go('/tasks/inbox'), 'G I'),
             command('today', 'Heute fällig', 'calendar', go('/tasks/today'), 'G T', 'aufgaben'),
             command('upcoming', 'Demnächst', 'calendar-days', go('/tasks/upcoming'), 'G U', 'woche'),
             command('all', 'Alle Aufgaben', 'list-todo', go('/tasks/all'), 'G A'),
+            command('docs', 'Zu Docs', 'notebook', go('/docs'), 'G N', 'dokumente notizen'),
             command('tags', 'Labels verwalten', 'tag', go('/tags'), undefined, 'tags'),
             command('settings', 'Einstellungen', 'settings', go('/settings/profile'), 'mod+,', 'profil passwort'),
             command('mcp', 'MCP und Agenten einrichten', 'bot', go('/settings/integrations'), undefined, 'claude code desktop agent ki'),
             command('theme', 'Hell / Dunkel wechseln', 'sun', () => toggleTheme(), 'mod+shift+l', 'theme dunkel hell farbe'),
             command('shortcuts', 'Alle Tastenkürzel', 'command', () => setUi({ shortcuts: true }), '?', 'hilfe tasten'),
         ];
-    }, []);
+    }, [currentProjectId, inDocs]);
 
     const projectItems: Item[] = useMemo(
         () =>
@@ -198,18 +207,44 @@ export function CommandPalette() {
         run: () => openTaskPanel(task.key),
     });
 
+    const entityItem = (entity: EntityRef & { snippet?: string | null }): Item => ({
+        id: `${entity.type}:${entity.id}`,
+        type: entity.type as EntityType,
+        title: entity.title,
+        sub: entity.snippet ?? entity.subtitle ?? undefined,
+        muted: entity.closed,
+        run: () => openEntity(entity),
+    });
+    const docItem = (doc: Doc): Item => ({
+        id: `doc:${doc.id}`,
+        type: 'doc',
+        title: doc.title,
+        sub: doc.project_path ?? undefined,
+        run: () => router.visit(`/docs/${doc.id}`),
+    });
+
     const match = (item: Item) => !needle || `${item.title} ${item.sub ?? ''} ${item.keywords ?? ''}`.toLowerCase().includes(needle);
     const localTasks = (props.tasks ?? []).filter((task) => !task.id.startsWith('draft-')).map(taskItem).filter(match);
-    const localIds = new Set(localTasks.map((item) => item.id));
-    const moreTasks = remote.map(taskItem).filter((item) => !localIds.has(item.id));
+    const knownDocs = new Map<string, Doc>();
+    [...(props.recent ?? []), ...(props.tree?.docs ?? []), ...(props.inbox?.docs ?? [])].forEach((doc) => knownDocs.set(doc.id, doc));
+    const localDocs = [...knownDocs.values()].map(docItem).filter(match);
+    const localIds = new Set([...localTasks, ...localDocs].map((item) => item.id));
+    const remoteDocs = remote.filter((entity) => entity.type === 'doc').map(entityItem).filter((item) => !localIds.has(item.id));
+    const moreTasks = remote.filter((entity) => entity.type === 'task').map(entityItem).filter((item) => !localIds.has(item.id));
 
     const limit = activeScope === 'all' ? 5 : 30;
     const groups: Array<[string, Item[]]> = [];
+    if (activeScope === 'all' && !needle) {
+        groups.push(['recent', recentEntities().map((entity) => entityItem(entity as EntityRef))]);
+    }
     if (activeScope === 'all' || activeScope === 'action') {
         groups.push(['action', actions.filter(match).slice(0, activeScope === 'all' && !needle ? 6 : limit)]);
     }
     if (activeScope === 'all' || activeScope === 'task') {
         groups.push(['task', localTasks.slice(0, limit)]);
+    }
+    if (activeScope === 'all' || activeScope === 'doc') {
+        groups.push(['doc', [...localDocs, ...remoteDocs].slice(0, limit)]);
     }
     if (activeScope === 'all' || activeScope === 'project') {
         groups.push(['project', projectItems.filter(match).slice(0, limit)]);
@@ -247,7 +282,7 @@ export function CommandPalette() {
                 <DialogPrimitive.Overlay className="sx-scrim sx-scrim-cmdk" />
                 <DialogPrimitive.Content className="sx-cmdk-floating" aria-label="Omni-Search" onOpenAutoFocus={(event) => event.preventDefault()}>
                     <DialogPrimitive.Title className="sr-only">Suchen</DialogPrimitive.Title>
-                    <DialogPrimitive.Description className="sr-only">Aufgaben, Projekte und Befehle finden</DialogPrimitive.Description>
+                    <DialogPrimitive.Description className="sr-only">Aufgaben, Docs, Projekte und Befehle finden</DialogPrimitive.Description>
                     <Command
                         className="sx-cmdk"
                         shouldFilter={false}
@@ -255,11 +290,11 @@ export function CommandPalette() {
                         value={selected}
                         onValueChange={setSelected}
                         onKeyDown={(event) => {
-                            if (event.key === 'Enter' && event.altKey && !linkFrom && openEntity) {
+                            if (event.key === 'Enter' && event.altKey && !linkFrom && currentEntity) {
                                 const target = entityOf(selected);
-                                if (target && !(target.type === openEntity.type && target.id === openEntity.id)) {
+                                if (target && !(target.type === currentEntity.type && target.id === currentEntity.id)) {
                                     event.preventDefault();
-                                    linkEntities(openEntity, target);
+                                    linkEntities(currentEntity, target);
                                     close();
                                 }
 
@@ -304,7 +339,7 @@ export function CommandPalette() {
                                             Nichts gefunden für „{query.trim()}“. <span className="sx-muted">Mit</span> <Kbd keys="mod+enter" size="sm" /> <span className="sx-muted">als neue Aufgabe anlegen.</span>
                                         </>
                                     ) : (
-                                        <span className="sx-muted">{linkFrom ? 'Tippe, um eine Aufgabe, einen Doc oder ein Projekt zu finden.' : 'Tippe, um Aufgaben, Projekte und Befehle zu finden.'}</span>
+                                        <span className="sx-muted">{linkFrom ? 'Tippe, um eine Aufgabe, einen Doc oder ein Projekt zu finden.' : 'Tippe, um Aufgaben, Docs, Projekte und Befehle zu finden.'}</span>
                                     )}
                                 </div>
                             )}
@@ -337,7 +372,7 @@ export function CommandPalette() {
                             <span>
                                 <Kbd keys="enter" size="sm" /> {linkFrom ? 'Verknüpfen' : 'Öffnen'}
                             </span>
-                            {!linkFrom && openEntity && (
+                            {!linkFrom && currentEntity && (
                                 <span>
                                     <Kbd keys="alt+enter" size="sm" /> Verknüpfen
                                 </span>

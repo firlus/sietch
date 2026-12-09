@@ -6,6 +6,7 @@ import type { Activity } from '@/lib/activity-text';
 import { copyText } from '@/lib/clipboard';
 import { docMenu, docTagEntries, docUrl, folderEntries, updateDoc } from '@/lib/docs';
 import { projectPath } from '@/lib/projects';
+import { rememberEntity } from '@/lib/recent';
 import { projectPickerEntries } from '@/lib/task-actions';
 import { useAutosave } from '@/lib/use-autosave';
 import type { Doc, DocFolder, LinkedEntity, MentionMap } from '@/types';
@@ -27,6 +28,9 @@ export type DocPageData = {
 };
 
 export function DocTitle({ doc }: { doc: Doc }) {
+    useEffect(() => {
+        rememberEntity({ type: 'doc', id: doc.id, title: doc.title, subtitle: doc.project_path ?? null, url: docUrl(doc), icon: 'notebook', closed: false, trashed: false });
+    }, [doc]);
     const [value, setValue] = useState(doc.title);
     const ref = useRef<HTMLTextAreaElement>(null);
     useEffect(() => setValue(doc.title), [doc.title]);

@@ -93,8 +93,8 @@ class TaskViewsTest extends TestCase
         $user = $this->workspaceUser();
         $task = Task::factory()->create(['user_id' => $user->id, 'title' => 'Steuerbescheinigung holen']);
 
-        $this->actingAs($user)->getJson('/search?q=steuer')->assertJsonPath('tasks.0.id', $task->id);
-        $this->actingAs($user)->getJson('/search?q='.$task->key)->assertJsonPath('tasks.0.key', $task->key);
+        $this->actingAs($user)->getJson('/entities/search?q=steuer')->assertJsonPath('results.0.id', $task->id);
+        $this->actingAs($user)->getJson('/entities/search?q='.$task->key)->assertJsonPath('results.0.subtitle', $task->key);
     }
 
     public function test_the_overview_summarises_the_day(): void

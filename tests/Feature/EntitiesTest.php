@@ -89,4 +89,18 @@ class EntitiesTest extends TestCase
             ->assertJsonPath('results.0.id', $own->id)
             ->assertJsonPath('results.0.type', 'doc');
     }
+
+    public function test_docs_are_found_by_content_after_title_hits_with_a_clean_snippet(): void
+    {
+        $user = $this->workspaceUser();
+        $byContent = Doc::factory()->create(['user_id' => $user->id, 'title' => 'Reise', 'body' => 'Vorher [[task:01kbtd0f7z0a5m2q3r4s5t6v7w|Pass]] prüfen und an die Steuer denken.', 'updated_at' => now()]);
+        $byTitle = Doc::factory()->create(['user_id' => $user->id, 'title' => 'Steuer 2026', 'updated_at' => now()->subWeek()]);
+
+        $results = Entities::searchPresented($user, 'steuer', ['doc']);
+
+        $this->assertSame([$byTitle->id, $byContent->id], array_column($results, 'id'));
+        $this->assertArrayNotHasKey('snippet', $results[0]);
+        $this->assertStringContainsString('Pass prüfen und an die Steuer denken', $results[1]['snippet']);
+        $this->assertStringNotContainsString('[[', $results[1]['snippet']);
+    }
 }
