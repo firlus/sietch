@@ -4,14 +4,16 @@
  */
 
 /* ---------- Radix bridges: Radix marks state with data attributes */
-.sx-menu-floating { z-index: var(--z-popover); max-height: min(480px, var(--radix-dropdown-menu-content-available-height, 480px)); overflow-y: auto; }
+/* Menus and tooltips are portaled to <body> and always opened from the topmost layer,
+   so they sit just above modals (a dropdown inside a dialog must not open behind it). */
+.sx-menu-floating { z-index: calc(var(--z-modal) + 1); max-height: min(480px, var(--radix-dropdown-menu-content-available-height, 480px)); overflow-y: auto; }
 .sx-menu-item { outline: none; user-select: none; }
 .sx-menu-item[data-highlighted] { background: var(--bg-hover); }
 .sx-menu-item.is-danger[data-highlighted] { background: var(--danger-soft); }
 .sx-menu-item[data-disabled] { color: var(--text-disabled); }
 .sx-menu-item[data-state='open'] { background: var(--bg-hover); }
 
-.sx-tip-floating { position: static; transform: none; z-index: var(--z-popover); animation: sx-pop var(--duration-fast) var(--ease-out); }
+.sx-tip-floating { position: static; transform: none; z-index: calc(var(--z-modal) + 1); animation: sx-pop var(--duration-fast) var(--ease-out); }
 
 .sx-dialog-floating { position: fixed; left: 50%; top: 12vh; transform: translateX(-50%); z-index: var(--z-modal); max-height: 76vh; overflow-y: auto; }
 .sx-scrim[data-state] { padding: 0; }
