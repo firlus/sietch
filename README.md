@@ -149,7 +149,7 @@ Logs aller Container: `docker compose -f compose.production.yaml logs -f`.
 
 ## Entwicklung
 
-Lokal mit [Laravel Sail](https://laravel.com/docs/sail) (PHP 8.5, PostgreSQL 18, Redis, Mailpit):
+Lokal mit [Laravel Sail](https://laravel.com/docs/sail) (PHP 8.5, PostgreSQL 18, Redis, Mailpit, GreenMail):
 
 ```bash
 cp .env.example .env
@@ -171,6 +171,8 @@ vendor/bin/sail composer run dev
 | `vendor/bin/sail bin pint --dirty` | Code formatieren |
 | `vendor/bin/sail npm run types` | TypeScript prüfen |
 | `vendor/bin/sail npm run build` | Typen prüfen und Assets bauen |
+
+Zum Ausprobieren des Mail-Clients läuft [GreenMail](https://greenmail-mail-test.github.io/greenmail/) als Test-Mailserver: Postfach `dev@sietch.test` (Passwort `dev`), Server `greenmail`, IMAP-Port 3143, SMTP-Port 3025, ohne Verschlüsselung. Jede Adresse `…@sietch.test` wird beim ersten Login angelegt. `GREENMAIL_HOST=greenmail` aktiviert die Integrationstests (`--group integration`).
 
 Konventionen, Architektur und der Verweis auf das Designsystem stehen in [CLAUDE.md](CLAUDE.md). Commits folgen [gitmoji](https://gitmoji.dev).
 
