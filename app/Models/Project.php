@@ -27,9 +27,10 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $emoji
  * @property string $color
  * @property float $position
+ * @property bool $include_subproject_docs
  * @property Carbon|null $archived_at
  */
-#[Fillable(['parent_id', 'name', 'emoji', 'color', 'position', 'archived_at'])]
+#[Fillable(['parent_id', 'name', 'emoji', 'color', 'include_subproject_docs', 'position', 'archived_at'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
@@ -40,6 +41,7 @@ class Project extends Model
      */
     protected $attributes = [
         'color' => 'gray',
+        'include_subproject_docs' => false,
         'position' => 0,
     ];
 
@@ -73,6 +75,22 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * @return HasMany<Doc, $this>
+     */
+    public function docs(): HasMany
+    {
+        return $this->hasMany(Doc::class);
+    }
+
+    /**
+     * @return HasMany<DocFolder, $this>
+     */
+    public function docFolders(): HasMany
+    {
+        return $this->hasMany(DocFolder::class);
     }
 
     /**
@@ -158,6 +176,7 @@ class Project extends Model
     {
         return [
             'position' => 'float',
+            'include_subproject_docs' => 'boolean',
             'archived_at' => 'datetime',
         ];
     }

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\Comment;
+use App\Models\Doc;
+use App\Models\DocFolder;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Models\Task;
@@ -39,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('trashedTask', fn (string $value) => Task::onlyTrashed()->ownedBy((int) Auth::id())->whereReference($value)->firstOrFail());
         Route::bind('project', fn (string $value) => Project::query()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
         Route::bind('tag', fn (string $value) => Tag::query()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
+        Route::bind('doc', fn (string $value) => Doc::query()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
+        Route::bind('trashedDoc', fn (string $value) => Doc::onlyTrashed()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
+        Route::bind('folder', fn (string $value) => DocFolder::query()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
+        Route::bind('trashedFolder', fn (string $value) => DocFolder::onlyTrashed()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
         Route::bind('comment', fn (string $value) => Comment::query()->where('user_id', Auth::id())->whereKey($value)->firstOrFail());
 
         Passport::tokensExpireIn(CarbonInterval::days(7));
@@ -57,6 +63,8 @@ class AppServiceProvider extends ServiceProvider
             'tag' => Tag::class,
             'task' => Task::class,
             'comment' => Comment::class,
+            'doc' => Doc::class,
+            'doc_folder' => DocFolder::class,
         ]);
     }
 }
