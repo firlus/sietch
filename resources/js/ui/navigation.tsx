@@ -121,7 +121,7 @@ export function Tabs({ tabs, value, onChange }: { tabs: Array<{ value: string; l
         <div className="sx-tabs" role="tablist">
             {tabs.map((tab) =>
                 tab.href ? (
-                    <Link key={tab.value} href={tab.href} role="tab" aria-selected={value === tab.value} className={cx('sx-tab', value === tab.value && 'is-on')} prefetch>
+                    <Link key={tab.value} href={tab.href} role="tab" aria-selected={value === tab.value} className={cx('sx-tab', value === tab.value && 'is-on')} prefetch preserveScroll>
                         {tab.label}
                         {tab.count != null && <span className="sx-tab-count">{tab.count}</span>}
                     </Link>

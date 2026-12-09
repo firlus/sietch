@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { projectCrumbs } from '@/components/project-crumb';
+import { ProjectHeader } from '@/components/project-header';
 import { useState } from 'react';
 import { DocBody, DocSidebar, DocTitle, type DocPageData } from '@/components/docs/doc-pane';
 import { DocTree, flattenTree, treeRowId, useCollapsedFolders, type TreeRow } from '@/components/docs/doc-tree';
@@ -12,7 +13,7 @@ import { useCreateHere } from '@/lib/use-create-here';
 import type { Doc, DocTreeData, Project } from '@/types';
 import { EmptyState } from '@/ui/data';
 import { ContextMenu, DropdownMenu } from '@/ui/menu';
-import { Tabs, ViewHeader } from '@/ui/navigation';
+import { ViewHeader } from '@/ui/navigation';
 import { Button, IconButton } from '@/ui/primitives';
 
 type ProjectDocsProps = {
@@ -129,9 +130,8 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
                         </Button>
                     </>
                 }
-            >
-                <Tabs value="docs" tabs={[{ value: 'overview', label: 'Übersicht', href: `/projects/${project.id}` }, { value: 'tasks', label: 'Aufgaben', href: `/projects/${project.id}/tasks` }, { value: 'docs', label: 'Docs', href: base }]} />
-            </ViewHeader>
+            />
+            <ProjectHeader project={project} active="docs" />
             <div className="sx-docs-split">
                 <nav className="sx-docs-tree-col" aria-label="Docs-Baum">
                     <ContextMenu

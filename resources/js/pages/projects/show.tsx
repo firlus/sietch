@@ -1,16 +1,15 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { projectCrumbs } from '@/components/project-crumb';
+import { ProjectHeader } from '@/components/project-header';
 import { TaskViewHeader } from '@/components/tasks/task-view-header';
 import AppLayout from '@/layouts/app-layout';
 import { createDoc, docMenu, docUrl } from '@/lib/docs';
 import { formatTimestamp } from '@/lib/format';
 import { projectMenu } from '@/lib/projects';
-import { setUi } from '@/lib/ui-store';
 import type { Doc, Project, Task } from '@/types';
 import { Widget } from '@/ui/data';
-import { ContextMenu, DropdownMenu } from '@/ui/menu';
-import { Tabs } from '@/ui/navigation';
-import { Button, Icon, IconButton, LabelDot } from '@/ui/primitives';
+import { ContextMenu } from '@/ui/menu';
+import { Icon, LabelDot } from '@/ui/primitives';
 import { DueLabel } from '@/components/tasks/task-row';
 import { setOpenTask, taskDetail, TaskWorkspace, type TaskPageProps } from '../tasks/index';
 
@@ -57,19 +56,7 @@ export default function ProjectShow(props: TaskPageProps & { project: Project; o
                 newDefaults={{ project_id: project.id }}
             />
             <div className="sx-project-scroll">
-                <div className="sx-project-head">
-                    <div className="sx-project-title">
-                        {project.emoji ? <span className="sx-project-emoji">{project.emoji}</span> : <LabelDot color={project.color} size={14} />}
-                        <h1 className="title-1">{project.name}</h1>
-                        {project.archived_at && <span className="sx-badge sx-badge-outline">Archiviert</span>}
-                        <span className="sx-grow" />
-                        <Button size="sm" variant="ghost" icon="folder-plus" onClick={() => setUi({ projectDialog: { parentId: project.id } })}>
-                            Unterprojekt
-                        </Button>
-                        <DropdownMenu align="end" items={projectMenu(project)} trigger={<IconButton icon="ellipsis" label="Projektaktionen" size="sm" />} />
-                    </div>
-                    <Tabs value="overview" tabs={[{ value: 'overview', label: 'Übersicht', href: `/projects/${project.id}` }, { value: 'tasks', label: 'Aufgaben', count: tasks?.open, href: `/projects/${project.id}/tasks` }, { value: 'docs', label: 'Docs', href: `/projects/${project.id}/docs` }]} />
-                </div>
+                <ProjectHeader project={project} active="overview" />
 
                 <div className="sx-project-grid">
                     {tasks && (

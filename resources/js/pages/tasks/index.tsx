@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { projectCrumbs } from '@/components/project-crumb';
+import { ProjectHeader } from '@/components/project-header';
 import { TaskBoard } from '@/components/tasks/task-board';
 import { TaskDetail } from '@/components/tasks/task-detail';
 import { TaskList, type GroupBy } from '@/components/tasks/task-list';
@@ -80,6 +81,7 @@ export default function TasksIndex(props: TaskPageProps) {
                 includeSubprojects={project ? props.includeSubprojects : undefined}
                 newDefaults={project ? { project_id: project.id } : props.view === 'today' ? { due_date: isoDate(today()) } : {}}
             />
+            {project && <ProjectHeader project={project} active="tasks" />}
             <TaskWorkspace props={props} hideProjectId={project?.id} />
         </AppLayout>
     );
