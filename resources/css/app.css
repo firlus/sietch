@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './accents.css';
 @import './sietch.css' layer(components);
 @import './app-components.css' layer(components);
 
