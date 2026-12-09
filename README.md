@@ -44,6 +44,7 @@ Die Vorlage erklärt jeden Wert. Mindestens:
 |---|---|
 | `APP_VERSION` | Die Version, z. B. `v1.0.0` (siehe [Releases](https://github.com/firlus/sietch/releases)) |
 | `APP_URL`, `APP_HOST` | `https://sietch.example.org` und `sietch.example.org` |
+| `APP_TIMEZONE` | Deine Zeitzone, z. B. `Europe/Berlin`. Bestimmt, wann „Heute“ beginnt und wann Aufgaben überfällig sind. Nachträglich ändern verschiebt gespeicherte Zeitpunkte um den Zeitzonenunterschied. |
 | `APP_KEY` | `echo "base64:$(openssl rand -base64 32)"` |
 | `DB_PASSWORD` | `openssl rand -hex 24` |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | `openssl rand -hex 3`, `openssl rand -hex 16`, `openssl rand -hex 32` |

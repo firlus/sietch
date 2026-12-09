@@ -37,6 +37,20 @@ class TaskViewsTest extends TestCase
         $this->actingAs($user)->get('/tasks/upcoming')->assertInertia(fn (Assert $page) => $page->has('tasks', 2));
     }
 
+    public function test_today_follows_the_configured_timezone(): void
+    {
+        config(['app.timezone' => 'Europe/Berlin']);
+        date_default_timezone_set('Europe/Berlin');
+        Carbon::setTestNow(Carbon::parse('2026-12-08 23:30:00', 'UTC'));
+        $user = $this->workspaceUser();
+        $dueTomorrowInUtc = Task::factory()->due('2026-12-09')->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->get('/tasks/today')
+            ->assertInertia(fn (Assert $page) => $page->has('tasks', 1)->where('tasks.0.id', $dueTomorrowInUtc->id));
+
+        date_default_timezone_set('UTC');
+    }
+
     public function test_filters_and_the_open_task_come_from_the_url(): void
     {
         $user = $this->workspaceUser();
