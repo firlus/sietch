@@ -129,9 +129,23 @@ class ProjectTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('projects/show')
                 ->where('project.id', $project->id)
-                ->has('tasks', 2)
+                ->missing('tasks')
                 ->where('overview.sections.0.open', 2)
-                ->has('overview.subprojects', 1));
+                ->has('overview.subprojects', 1)
+                ->where('openTask', null));
+    }
+
+    public function test_the_project_overview_opens_a_task_in_the_detail_panel(): void
+    {
+        $user = $this->workspaceUser();
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $task = Task::factory()->inProject($project)->create();
+
+        $this->actingAs($user)->get("/projects/{$project->id}?open={$task->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('projects/show')
+                ->missing('tasks')
+                ->where('openTask.task.id', $task->id));
     }
 
     public function test_the_overview_has_a_docs_section_including_subprojects(): void

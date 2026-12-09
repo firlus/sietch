@@ -31,14 +31,15 @@ use Inertia\Response;
 class ProjectController extends Controller
 {
     /**
-     * Project overview: everything in the project and its subprojects, grouped by entity type.
+     * Project overview: one card per entity type for the project and its subprojects.
+     * The full task list lives in the tab "Aufgaben".
      */
     public function show(Request $request, Project $project): Response
     {
         return Inertia::render('projects/show', [
             ...$this->header($project),
             'overview' => Inertia::live(fn () => $this->overview($project), on: EntityChanged::NAME, channel: new PrivateChannel('projects.'.$project->id), throttle: 500),
-            ...TaskListPage::props($request, 'project', [], $project),
+            'openTask' => TaskListPage::openTaskProp($request),
         ]);
     }
 

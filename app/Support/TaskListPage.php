@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\LiveProp;
 
 /**
  * Builds the props of every task view: global views and project views share
@@ -52,13 +53,23 @@ final class TaskListPage
                 channel: $channel,
                 throttle: 250,
             ),
-            'openTask' => Inertia::live(
-                fn () => self::openTask($user, $request->query('open')),
-                on: EntityChanged::NAME,
-                channel: new PrivateChannel('users.'.$user->id),
-                throttle: 250,
-            ),
+            'openTask' => self::openTaskProp($request),
         ];
+    }
+
+    /**
+     * The detail panel of the task in `?open=`, kept live on the user's channel.
+     */
+    public static function openTaskProp(Request $request): LiveProp
+    {
+        $user = $request->user();
+
+        return Inertia::live(
+            fn () => self::openTask($user, $request->query('open')),
+            on: EntityChanged::NAME,
+            channel: new PrivateChannel('users.'.$user->id),
+            throttle: 250,
+        );
     }
 
     /**
