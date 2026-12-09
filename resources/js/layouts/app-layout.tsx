@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
 import { CommandPalette } from '@/components/command-palette';
 import { DatePickerDialog } from '@/components/date-picker-dialog';
+import { FolderDialog } from '@/components/folder-dialog';
 import { DeleteProjectDialog } from '@/components/delete-project-dialog';
 import { NewTaskDialog } from '@/components/new-task-dialog';
 import { ProjectDialog } from '@/components/project-dialog';
@@ -21,7 +22,7 @@ const go = (href: string) => () => router.visit(href);
 const GLOBAL_SHORTCUTS: Shortcut[] = [
     { id: 'palette', keys: 'mod+k', label: 'Suchen und Befehle', group: 'Global', allowInInput: true, run: () => setUi({ palette: { open: !getUi().palette.open } }) },
     { id: 'quick-add', keys: 'q', label: 'Schnell erfassen', group: 'Global', run: () => setUi({ newTask: { defaults: {} } }) },
-    { id: 'new', keys: 'c', label: 'Neu im aktuellen Bereich', group: 'Global', run: () => setUi({ newTask: { defaults: {} } }) },
+    { id: 'new', keys: 'c', label: 'Neu im aktuellen Bereich', group: 'Global', run: () => (getUi().createHere ? getUi().createHere!() : setUi({ newTask: { defaults: {} } })) },
     { id: 'help', keys: '?', label: 'Alle Tastenkürzel', group: 'Global', run: () => setUi({ shortcuts: true }) },
     { id: 'undo', keys: 'mod+z', label: 'Rückgängig', group: 'Global', run: () => undo() },
     { id: 'redo', keys: 'mod+shift+z', label: 'Wiederholen', group: 'Global', run: () => redo() },
@@ -35,6 +36,7 @@ const GLOBAL_SHORTCUTS: Shortcut[] = [
     { id: 'go-today', keys: 'g t', label: 'Heute', group: 'Navigation', run: go('/tasks/today') },
     { id: 'go-upcoming', keys: 'g u', label: 'Demnächst', group: 'Navigation', run: go('/tasks/upcoming') },
     { id: 'go-all', keys: 'g a', label: 'Alle Aufgaben', group: 'Navigation', run: go('/tasks/all') },
+    { id: 'go-docs', keys: 'g n', label: 'Docs', group: 'Navigation', run: go('/docs') },
     { id: 'go-projects', keys: 'g j', label: 'Projekte (Suche)', group: 'Navigation', run: () => setUi({ palette: { open: true, query: 'j: ' } }) },
     { id: 'go-settings', keys: 'g s', label: 'Einstellungen', group: 'Navigation', run: go('/settings/profile') },
 ];
@@ -70,6 +72,7 @@ export default function AppLayout({ title, children, detail }: { title: string; 
                 <DeleteProjectDialog />
                 <DatePickerDialog />
                 <NewTaskDialog />
+                <FolderDialog />
                 <ToastHost />
             </DndProvider>
         </TooltipProvider>

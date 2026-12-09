@@ -191,6 +191,12 @@ export function AppSidebar() {
                     <SidebarItem href="/tasks/all" icon="list-todo" label="Alle Aufgaben" active={isActive(url, '/tasks/all')} shortcut="G A" prefetch />
                     <SidebarItem href="/tags" icon="tag" label="Labels" active={isActive(url, '/tags')} prefetch />
                 </div>
+                <div className="sx-side-section">
+                    <div className="sx-side-section-label">
+                        <span>Docs</span>
+                    </div>
+                    <SidebarItem href="/docs" icon="notebook" label="Docs" active={isActive(url, '/docs')} shortcut="G N" prefetch />
+                </div>
                 <div className="sx-side-section" ref={rootDrop.setNodeRef}>
                     <div className={cx('sx-side-section-label', rootDrop.zone && 'is-drop-target')}>
                         <span>Projekte</span>

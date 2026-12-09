@@ -32,6 +32,33 @@ export type Project = {
 
 export type EntityType = 'task' | 'doc' | 'project';
 
+export type Doc = {
+    id: string;
+    title: string;
+    project_id: string | null;
+    folder_id: string | null;
+    position: number;
+    tag_ids: string[];
+    excerpt: string;
+    body?: string;
+    comment_count: number;
+    created_at: string;
+    updated_at: string;
+    deleted_at: string | null;
+    project_path?: string | null;
+};
+
+export type DocFolder = {
+    id: string;
+    name: string;
+    project_id: string | null;
+    parent_id: string | null;
+    position: number;
+};
+
+/** Folders and docs of one project root (or the inbox), flat. */
+export type DocTreeData = { folders: DocFolder[]; docs: Doc[] };
+
 /** A linkable entity as presented by App\Support\Entities::present(). */
 export type EntityRef = {
     type: EntityType;

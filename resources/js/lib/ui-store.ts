@@ -15,6 +15,9 @@ export type UiState = {
     projectDialog: { project?: Project; parentId?: string | null } | null;
     deleteProject: Project | null;
     newTask: { defaults: Record<string, unknown> } | null;
+    folderDialog: { defaults?: { project_id?: string | null; parent_id?: string | null }; folder?: { id: string; name: string } } | null;
+    /** What C ("Neu im aktuellen Bereich") creates; pages like Docs set it. */
+    createHere: (() => void) | null;
     sidebarCollapsed: boolean;
 };
 
@@ -25,6 +28,8 @@ let state: UiState = {
     projectDialog: null,
     deleteProject: null,
     newTask: null,
+    folderDialog: null,
+    createHere: null,
     sidebarCollapsed: false,
 };
 const listeners = new Set<() => void>();
