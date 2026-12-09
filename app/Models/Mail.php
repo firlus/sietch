@@ -43,6 +43,8 @@ use Illuminate\Support\Facades\Storage;
  * @property array<int, array{email: string, name: string}>|null $bcc
  * @property array<int, array{email: string, name: string}>|null $reply_to
  * @property array<int, string>|null $delivered_to
+ * @property string|null $send_status queued|sent|failed for mail written in Sietch
+ * @property string|null $send_error
  * @property Carbon|null $date
  * @property string $snippet
  * @property string|null $text_body
@@ -55,7 +57,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $project_id
  * @property string|null $project_source mailbox|rule|manual
  */
-#[Fillable(['mailbox_id', 'mail_folder_id', 'uid', 'message_id', 'in_reply_to', 'references', 'thread_key', 'subject', 'from_name', 'from_email', 'to', 'cc', 'bcc', 'reply_to', 'delivered_to', 'date', 'snippet', 'text_body', 'html_body', 'has_attachments', 'size', 'is_read', 'is_archived', 'direction', 'project_id', 'project_source'])]
+#[Fillable(['mailbox_id', 'mail_folder_id', 'uid', 'message_id', 'in_reply_to', 'references', 'thread_key', 'subject', 'from_name', 'from_email', 'to', 'cc', 'bcc', 'reply_to', 'delivered_to', 'date', 'snippet', 'text_body', 'html_body', 'has_attachments', 'size', 'is_read', 'is_archived', 'direction', 'send_status', 'send_error', 'project_id', 'project_source'])]
 class Mail extends Model implements Linkable
 {
     /** @use HasFactory<MailFactory> */
@@ -170,6 +172,21 @@ class Mail extends Model implements Linkable
     public static function threadKeyFor(?string $messageId, ?string $inReplyTo, array $references): string
     {
         return $references[0] ?? $inReplyTo ?? $messageId ?? (string) str()->ulid();
+    }
+
+    /**
+     * The readable text of the mail: the plain part, else the HTML part with its line breaks kept.
+     */
+    public function plainText(): string
+    {
+        if ($this->text_body !== null && trim($this->text_body) !== '') {
+            return trim($this->text_body);
+        }
+        $html = (string) preg_replace('/<(style|script|head)\b[^>]*>.*?<\/\1>/is', '', (string) $this->html_body);
+        $html = (string) preg_replace('/<br\s*\/?>|<\/(p|div|tr|li|h[1-6])>/i', "\n", $html);
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5);
+
+        return trim((string) preg_replace("/\n{3,}/", "\n\n", (string) preg_replace('/[ \t]+/', ' ', $text)));
     }
 
     /**
