@@ -2,15 +2,18 @@
 
 <h1 align="center">Sietch</h1>
 
-<p align="center">Dein selbst gehosteter Ort für alles: Aufgaben, Projekte und bald Mail, Kalender, Notizen, Kontakte und Dateien.</p>
+<p align="center">Dein selbst gehosteter Ort für alles: Aufgaben, Docs, Projekte und bald Mail, Kalender, Kontakte und Dateien.</p>
 
 <p align="center"><a href="https://github.com/firlus/sietch/actions/workflows/ci.yml"><img src="https://github.com/firlus/sietch/actions/workflows/ci.yml/badge.svg" alt="ci"></a></p>
 
 - **Projekte als Rückgrat.** Projekte lassen sich beliebig tief verschachteln. Was in einem Unterprojekt liegt, zählt automatisch auch zu allen übergeordneten Projekten. Emoji und Farbe pro Projekt.
 - **Aufgaben wie in Linear oder Todoist.** Status, Priorität, Fälligkeit mit Uhrzeit, Dauer, Wiederholung, Unteraufgaben, Labels, Markdown-Beschreibung, Kommentare und ein vollständiger Verlauf. Als Liste oder Board, global (Eingang, Heute, Demnächst, Alle) oder pro Projekt.
+- **Docs wie in Obsidian.** Markdown-Dokumente mit Live-Vorschau: Formatierung erscheint beim Schreiben, die Syntax nur auf der Zeile mit dem Cursor. Ordner beliebig tief, Labels, Kommentare, Drag and Drop. Pro Projekt einschaltbar: die Docs der Unterprojekte erscheinen als Projektordner.
+- **Alles hängt zusammen.** `[[` oder `@` in Beschreibungen, Kommentaren und Docs erwähnt Aufgaben, Docs und Projekte. Jede Erwähnung verknüpft beide Seiten; „Verknüpft“ zeigt sie, `L` verknüpft ohne Text.
+- **Papierkorb.** Gelöschte Aufgaben, Docs und Ordner liegen 30 Tage im Papierkorb (`G X`) und lassen sich wiederherstellen.
 - **Tastatur zuerst.** `⌘K` findet alles, Einzeltasten-Kürzel für jede häufige Aktion, Rechtsklick-Menüs überall, Rückgängig mit `⌘Z`.
 - **Live.** Änderungen erscheinen sofort in allen offenen Ansichten, auch wenn ein Agent sie macht.
-- **Gebaut für Agenten.** Ein MCP-Server mit Anmeldung im Browser: Claude Code, Claude Desktop und andere Clients können Projekte, Labels und Aufgaben lesen und ändern. Jede Änderung ist im Verlauf dem Agenten zugeordnet.
+- **Gebaut für Agenten.** Ein MCP-Server mit Anmeldung im Browser: Claude Code, Claude Desktop und andere Clients können Projekte, Labels, Aufgaben, Docs und Verknüpfungen lesen und ändern. Jede Änderung ist im Verlauf dem Agenten zugeordnet.
 - **Deins.** Läuft auf deinem Server, lädt nichts von Dritten. Wer sich registrieren darf, entscheidest du.
 
 ## Installation
@@ -78,6 +81,8 @@ claude mcp add --transport http --scope user sietch https://sietch.example.org/m
 ```
 
 Dann in Claude Code `/mcp` aufrufen, „sietch“ wählen und im Browser „Erlauben“ klicken. Verbundene Clients lassen sich dort jederzeit trennen.
+
+Danach reicht ein Satz, zum Beispiel: „Lege im Projekt Steuer 2026 einen Doc ‚Belege‘ mit einer Checkliste an und verknüpfe ihn mit TSK-12.“ Agenten schreiben Erwähnungen als `[[TSK-12]]` oder `[[doc:Titel]]`; Sietch macht daraus Verknüpfungen.
 
 ### Updates
 
@@ -184,5 +189,7 @@ Laravel 13, Inertia 3 mit React 19 und TypeScript, Tailwind 4, Laravel Reverb, L
 |---|---|
 | Fachlogik (eine Action pro Änderung, genutzt von UI und MCP) | `app/Actions` |
 | MCP-Server und Tools | `app/Mcp` |
+| Entitäten, Erwähnungen und Verknüpfungen | `app/Support/Entities.php`, `app/Support/Mentions.php`, `app/Actions/Links` |
+| Markdown-Editor (CodeMirror 6, Live-Vorschau) | `resources/js/ui/markdown-editor` |
 | Live-Updates | `app/Events/EntityChanged.php`, `routes/channels.php` |
 | Oberfläche und Komponenten des Designsystems | `resources/js/pages`, `resources/js/ui` |
