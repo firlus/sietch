@@ -35,6 +35,7 @@ class ListProjects extends SietchTool
             'parent_id' => $project->parent_id,
             'emoji' => $project->emoji,
             'color' => $project->color,
+            'task_layout' => $project->task_layout,
             'archived' => $project->archived_at !== null,
             'open_tasks' => $project->open_tasks,
             'open_tasks_total' => Task::query()->inProject($project)->open()->count(),

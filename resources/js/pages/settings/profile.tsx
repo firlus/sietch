@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import SettingsLayout from '@/layouts/settings-layout';
@@ -87,6 +87,29 @@ export default function Profile() {
                             />
                         ))}
                     </div>
+                </div>
+            </section>
+
+            <section className="sx-section">
+                <div className="sx-section-head">
+                    <h2 className="title-2" style={{ margin: 0 }}>Aufgaben</h2>
+                </div>
+                <div className="sx-setting-row">
+                    <div>
+                        <div className="body-medium">Aufgaben-Ansicht</div>
+                        <p>Wie Aufgabenansichten öffnen. Projekte können das im Projektmenü überschreiben.</p>
+                    </div>
+                    <SegmentedControl
+                        size="sm"
+                        value={user.task_layout}
+                        onChange={(value) =>
+                            router.put('/settings/preferences', { task_layout: value }, { preserveScroll: true, onSuccess: () => toast({ title: 'Gespeichert' }) })
+                        }
+                        options={[
+                            { value: 'list', label: 'Liste', icon: 'list' },
+                            { value: 'board', label: 'Board', icon: 'square-kanban' },
+                        ]}
+                    />
                 </div>
             </section>
 

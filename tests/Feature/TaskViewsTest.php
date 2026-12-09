@@ -88,6 +88,31 @@ class TaskViewsTest extends TestCase
         $this->actingAs($user)->get('/tasks/all?layout=board')->assertInertia(fn (Assert $page) => $page->where('layout', 'board')->has('tasks', 2));
     }
 
+    public function test_the_layout_follows_the_user_setting_then_the_project_then_the_url(): void
+    {
+        $user = $this->workspaceUser();
+        $user->forceFill(['task_layout' => 'board'])->save();
+        $listProject = Project::factory()->create(['user_id' => $user->id, 'task_layout' => 'list']);
+        $inheritingProject = Project::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->get('/tasks/all')->assertInertia(fn (Assert $page) => $page->where('layout', 'board'));
+        $this->actingAs($user)->get("/projects/{$inheritingProject->id}/tasks")->assertInertia(fn (Assert $page) => $page->where('layout', 'board'));
+        $this->actingAs($user)->get("/projects/{$listProject->id}/tasks")->assertInertia(fn (Assert $page) => $page->where('layout', 'list'));
+        $this->actingAs($user)->get("/projects/{$listProject->id}/tasks?layout=board")->assertInertia(fn (Assert $page) => $page->where('layout', 'board'));
+        $this->actingAs($user)->get('/tasks/all?layout=list')->assertInertia(fn (Assert $page) => $page->where('layout', 'list'));
+    }
+
+    public function test_the_task_layout_preference_is_validated_and_saved(): void
+    {
+        $user = $this->workspaceUser();
+
+        $this->put('/settings/preferences', ['task_layout' => 'board'])->assertRedirect('/login');
+        $this->actingAs($user)->put('/settings/preferences', ['task_layout' => 'table'])->assertSessionHasErrors('task_layout');
+        $this->actingAs($user)->put('/settings/preferences', ['task_layout' => 'board'])->assertRedirect();
+
+        $this->assertSame('board', $user->refresh()->task_layout);
+    }
+
     public function test_search_finds_tasks_by_title_with_their_project_path(): void
     {
         $user = $this->workspaceUser();

@@ -3,6 +3,7 @@
 namespace App\Actions\Projects;
 
 use App\Enums\LabelColor;
+use App\Enums\TaskLayout;
 use App\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
@@ -22,6 +23,7 @@ final class ProjectRules
             'emoji' => ['nullable', 'string', 'max:32'],
             'color' => ['sometimes', 'string', 'regex:'.LabelColor::paletteOrHexPattern()],
             'parent_id' => ['nullable', 'string', self::ownedProject($user)],
+            'task_layout' => ['nullable', Rule::enum(TaskLayout::class)],
         ];
     }
 
@@ -34,6 +36,7 @@ final class ProjectRules
             'name' => ['sometimes', 'required', 'string', 'max:120'],
             'emoji' => ['sometimes', 'nullable', 'string', 'max:32'],
             'color' => ['sometimes', 'string', 'regex:'.LabelColor::paletteOrHexPattern()],
+            'task_layout' => ['sometimes', 'nullable', Rule::enum(TaskLayout::class)],
         ];
     }
 

@@ -68,7 +68,7 @@ class ProjectController extends Controller
 
     public function update(Request $request, Project $project, UpdateProject $updateProject): RedirectResponse
     {
-        $updateProject->handle(Actor::user($request->user()), $project, $request->only('name', 'emoji', 'color'));
+        $updateProject->handle(Actor::user($request->user()), $project, $request->only('name', 'emoji', 'color', 'task_layout'));
 
         return back();
     }

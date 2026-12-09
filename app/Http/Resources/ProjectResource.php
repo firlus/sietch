@@ -22,6 +22,7 @@ class ProjectResource extends JsonResource
             'name' => $this->name,
             'emoji' => $this->emoji,
             'color' => $this->color,
+            'task_layout' => $this->task_layout,
             'position' => $this->position,
             'archived_at' => $this->archived_at?->toIso8601String(),
             'open_task_count' => (int) ($this->open_task_count ?? 0),

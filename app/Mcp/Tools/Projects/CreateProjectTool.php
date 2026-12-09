@@ -21,7 +21,7 @@ class CreateProjectTool extends SietchTool
         $input = $this->resolveProjectArgument($user, $request->all(), 'parent_id');
         $project = $createProject->handle($this->actor($request), $input);
 
-        return $this->json(['id' => $project->id, 'name' => $project->name, 'parent_id' => $project->parent_id, 'emoji' => $project->emoji, 'color' => $project->color]);
+        return $this->json(['id' => $project->id, 'name' => $project->name, 'parent_id' => $project->parent_id, 'emoji' => $project->emoji, 'color' => $project->color, 'task_layout' => $project->task_layout]);
     }
 
     public function schema(JsonSchema $schema): array
@@ -31,6 +31,7 @@ class CreateProjectTool extends SietchTool
             'parent_id' => $schema->string()->description('Parent project ID or exact name. Omit for a top-level project.'),
             'emoji' => $schema->string()->description('Optional single emoji shown before the name.'),
             'color' => $schema->string()->description('One of '.implode(', ', LabelColor::values()).' or a hex color like #3b82f6.'),
+            'task_layout' => $schema->string()->enum(['list', 'board'])->description('Default task view of this project; omit to follow the user setting.'),
         ];
     }
 }

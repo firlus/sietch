@@ -50,7 +50,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'appName' => config('app.name'),
             'auth' => [
-                'user' => fn () => $request->user()?->only('id', 'name', 'email', 'is_super_admin'),
+                'user' => fn () => $request->user()?->only('id', 'name', 'email', 'is_super_admin', 'task_layout'),
             ],
             'projects' => $request->user() ? $this->projects($request) : [],
             'tags' => $request->user() ? $this->tags($request) : [],

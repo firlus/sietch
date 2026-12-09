@@ -11,6 +11,7 @@ use App\Http\Controllers\LinkController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Settings\InstanceController;
 use App\Http\Controllers\Settings\IntegrationsController;
+use App\Http\Controllers\Settings\PreferencesController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Setup\AccountController;
 use App\Http\Controllers\Setup\RegistrationController;
@@ -81,6 +82,7 @@ Route::middleware('auth')->group(function () {
 
     Route::redirect('settings', 'settings/profile')->name('settings');
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('settings.profile');
+    Route::put('settings/preferences', [PreferencesController::class, 'update'])->name('settings.preferences.update');
     Route::get('settings/integrations', [IntegrationsController::class, 'index'])->name('settings.integrations');
     Route::delete('settings/integrations/{clientId}', [IntegrationsController::class, 'destroy'])->name('settings.integrations.destroy');
     Route::get('settings/instance', [InstanceController::class, 'edit'])->name('settings.instance');

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mcp\Servers\SietchServer;
 use App\Mcp\Tools\Projects\CreateProjectTool;
 use App\Mcp\Tools\Projects\ListProjects;
+use App\Mcp\Tools\Projects\UpdateProjectTool;
 use App\Mcp\Tools\Tasks\AddTaskComment;
 use App\Mcp\Tools\Tasks\CompleteTaskTool;
 use App\Mcp\Tools\Tasks\CreateTaskTool;
@@ -49,6 +50,9 @@ class McpToolsTest extends TestCase
         $this->assertSame('agent', $task->activities()->sole()->actor_type->value);
 
         SietchServer::actingAs($user)->tool(ListProjects::class)->assertOk()->assertSee('Haushalt / Küche');
+        SietchServer::actingAs($user)->tool(UpdateProjectTool::class, ['project' => 'Küche', 'task_layout' => 'board'])->assertOk()->assertSee('"task_layout":"board"');
+        $this->assertSame('board', Project::query()->where('name', 'Küche')->value('task_layout'));
+        SietchServer::actingAs($user)->tool(UpdateProjectTool::class, ['project' => 'Küche', 'task_layout' => 'grid'])->assertHasErrors();
         SietchServer::actingAs($user)->tool(ListTasks::class, ['project' => 'Haushalt'])->assertOk()->assertSee('Wasserhahn reparieren');
     }
 

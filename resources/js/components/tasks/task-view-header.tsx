@@ -70,7 +70,7 @@ export function TaskViewHeader({
     }, [searching]);
 
     useShortcuts([
-        { id: 'view-list', keys: 'v l', label: 'Als Liste', group: 'Ansicht', run: () => visitWithParams({ layout: null }) },
+        { id: 'view-list', keys: 'v l', label: 'Als Liste', group: 'Ansicht', run: () => visitWithParams({ layout: 'list' }) },
         { id: 'view-board', keys: 'v b', label: 'Als Board', group: 'Ansicht', run: () => visitWithParams({ layout: 'board' }) },
         { id: 'view-filter', keys: 'f', label: 'Filter hinzufügen', group: 'Ansicht', run: () => setFilterOpen(true) },
         { id: 'view-search', keys: '/', label: 'In der Ansicht suchen', group: 'Ansicht', run: () => setSearching(true) },
@@ -119,7 +119,7 @@ export function TaskViewHeader({
                     <SegmentedControl
                         size="sm"
                         value={layout}
-                        onChange={(value) => visitWithParams({ layout: value === 'list' ? null : value })}
+                        onChange={(value) => visitWithParams({ layout: value })}
                         options={[
                             { value: 'list', icon: 'list', title: 'Liste', shortcut: 'V L' },
                             { value: 'board', icon: 'square-kanban', title: 'Board', shortcut: 'V B' },

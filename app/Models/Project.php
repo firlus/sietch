@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  * @property float $position
  * @property Carbon|null $archived_at
  */
-#[Fillable(['parent_id', 'name', 'emoji', 'color', 'position', 'archived_at'])]
+#[Fillable(['parent_id', 'name', 'emoji', 'color', 'task_layout', 'position', 'archived_at'])]
 class Project extends Model implements Linkable
 {
     /** @use HasFactory<ProjectFactory> */

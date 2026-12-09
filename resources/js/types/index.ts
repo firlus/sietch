@@ -16,7 +16,10 @@ export type AuthUser = {
     name: string;
     email: string;
     is_super_admin: boolean;
+    task_layout: TaskLayout;
 };
+
+export type TaskLayout = 'list' | 'board';
 
 export type Project = {
     id: string;
@@ -25,6 +28,8 @@ export type Project = {
     emoji: string | null;
     /** A label color key or a custom "#rrggbb" value. */
     color: string;
+    /** Default task view of the project; null follows the user setting. */
+    task_layout: TaskLayout | null;
     position: number;
     archived_at: string | null;
     open_task_count: number;

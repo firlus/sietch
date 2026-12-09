@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\TaskLayout;
 use App\Events\EntityChanged;
 use App\Http\Resources\ActivityResource;
 use App\Http\Resources\CommentResource;
@@ -36,6 +37,7 @@ final class TaskListPage
         $channel = $project ? new PrivateChannel('projects.'.$project->id) : new PrivateChannel('users.'.$user->id);
 
         $query = [...$scope, ...$filters];
+        $layout = self::layout($request, $project);
         if ($project) {
             $query['project'] = $project->id;
             $query['include_subprojects'] = $request->boolean('subprojects', true);
@@ -44,17 +46,27 @@ final class TaskListPage
         return [
             'view' => $view,
             'filters' => $filters,
-            'layout' => in_array($request->query('layout'), ['list', 'board'], true) ? $request->query('layout') : 'list',
+            'layout' => $layout,
             'group' => in_array($request->query('group'), ['status', 'priority', 'due', 'project', 'none'], true) ? $request->query('group') : null,
             'includeSubprojects' => $request->boolean('subprojects', true),
             'tasks' => Inertia::live(
-                fn () => self::tasks($user, $query, $request->query('layout') === 'board'),
+                fn () => self::tasks($user, $query, $layout === 'board'),
                 on: EntityChanged::NAME,
                 channel: $channel,
                 throttle: 250,
             ),
             'openTask' => self::openTaskProp($request),
         ];
+    }
+
+    /**
+     * `?layout=` wins, then the project's own setting, then the user's default.
+     */
+    public static function layout(Request $request, ?Project $project = null): string
+    {
+        $requested = TaskLayout::tryFrom((string) $request->query('layout'));
+
+        return ($requested ?? TaskLayout::tryFrom((string) $project?->task_layout) ?? TaskLayout::tryFrom((string) $request->user()->task_layout) ?? TaskLayout::List)->value;
     }
 
     /**

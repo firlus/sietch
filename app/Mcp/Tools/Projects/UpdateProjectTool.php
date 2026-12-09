@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Name('projects_update')]
-#[Description('Rename a project, change emoji or color, move it under another parent (parent_id null = top level), or archive/unarchive it.')]
+#[Description('Rename a project, change emoji, color or default task layout (list/board), move it under another parent (parent_id null = top level), or archive/unarchive it.')]
 #[IsIdempotent]
 class UpdateProjectTool extends SietchTool
 {
@@ -25,7 +25,7 @@ class UpdateProjectTool extends SietchTool
         $actor = $this->actor($request);
         $project = $this->findProject($user, $request->get('project'));
 
-        $fields = Arr::only($request->all(), ['name', 'emoji', 'color']);
+        $fields = Arr::only($request->all(), ['name', 'emoji', 'color', 'task_layout']);
         if ($fields !== []) {
             $updateProject->handle($actor, $project, $fields);
         }
@@ -39,7 +39,7 @@ class UpdateProjectTool extends SietchTool
 
         $project->refresh();
 
-        return $this->json(['id' => $project->id, 'name' => $project->name, 'parent_id' => $project->parent_id, 'emoji' => $project->emoji, 'color' => $project->color, 'archived' => $project->archived_at !== null]);
+        return $this->json(['id' => $project->id, 'name' => $project->name, 'parent_id' => $project->parent_id, 'emoji' => $project->emoji, 'color' => $project->color, 'task_layout' => $project->task_layout, 'archived' => $project->archived_at !== null]);
     }
 
     public function schema(JsonSchema $schema): array
@@ -49,6 +49,7 @@ class UpdateProjectTool extends SietchTool
             'name' => $schema->string(),
             'emoji' => $schema->string()->nullable(),
             'color' => $schema->string(),
+            'task_layout' => $schema->string()->enum(['list', 'board'])->description('Default task view of this project; null follows the user setting.')->nullable(),
             'parent_id' => $schema->string()->description('New parent project ID or name; null moves it to the top level.')->nullable(),
             'archived' => $schema->boolean(),
         ];

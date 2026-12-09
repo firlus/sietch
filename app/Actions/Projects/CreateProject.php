@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 class CreateProject
 {
     /**
-     * @param  array{name?: string, emoji?: string|null, color?: string, parent_id?: string|null}  $input
+     * @param  array{name?: string, emoji?: string|null, color?: string, parent_id?: string|null, task_layout?: string|null}  $input
      */
     public function handle(Actor $actor, array $input): Project
     {
@@ -25,6 +25,7 @@ class CreateProject
                 'name' => $data['name'],
                 'emoji' => $data['emoji'] ?? null,
                 'color' => $data['color'] ?? 'gray',
+                'task_layout' => $data['task_layout'] ?? null,
                 'position' => $this->nextPosition($actor->user->id, $parentId),
             ]);
             $project->user()->associate($actor->user);

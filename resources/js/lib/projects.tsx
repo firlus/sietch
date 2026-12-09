@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import type { Project } from '@/types';
+import type { Project, TaskLayout } from '@/types';
 import type { MenuEntry } from '@/ui/menu';
 import { toast } from '@/ui/overlays';
 import { setUi } from './ui-store';
@@ -67,6 +67,11 @@ export function archiveProject(project: Project, archived: boolean): void {
     toast({ title: archived ? `„${project.name}“ archiviert` : `„${project.name}“ wiederhergestellt`, action: 'Rückgängig', actionShortcut: 'mod+z', onAction: () => send(!archived) });
 }
 
+/** Set or clear (null = user setting) the project's default task layout. */
+export function setProjectTaskLayout(project: Project, layout: TaskLayout | null): void {
+    router.patch(`/projects/${project.id}`, { task_layout: layout }, { ...options, onSuccess: () => toast({ title: 'Aufgaben-Ansicht gespeichert' }) });
+}
+
 /** The context menu of a project, wherever it appears (sidebar, breadcrumb, header). */
 export function projectMenu(project: Project): MenuEntry[] {
     return [
@@ -79,6 +84,15 @@ export function projectMenu(project: Project): MenuEntry[] {
         { label: 'Neues Unterprojekt', icon: 'folder-plus', onSelect: () => setUi({ projectDialog: { parentId: project.id } }) },
         { type: 'separator' },
         { label: 'Umbenennen, Emoji und Farbe…', icon: 'pencil', onSelect: () => setUi({ projectDialog: { project } }) },
+        {
+            label: 'Aufgaben-Ansicht',
+            icon: 'square-kanban',
+            items: [
+                { label: 'Wie in den Einstellungen', checked: project.task_layout === null, onSelect: () => setProjectTaskLayout(project, null) },
+                { label: 'Liste', icon: 'list', checked: project.task_layout === 'list', onSelect: () => setProjectTaskLayout(project, 'list') },
+                { label: 'Board', icon: 'square-kanban', checked: project.task_layout === 'board', onSelect: () => setProjectTaskLayout(project, 'board') },
+            ],
+        },
         { label: 'Auf oberste Ebene verschieben', icon: 'arrow-left', disabled: !project.parent_id, onSelect: () => moveProject(project, null) },
         project.archived_at
             ? { label: 'Wiederherstellen', icon: 'archive', onSelect: () => archiveProject(project, false) }
