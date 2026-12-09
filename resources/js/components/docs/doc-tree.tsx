@@ -43,9 +43,13 @@ export type TreeRow = { kind: 'folder'; folder: DocFolder; depth: number } | { k
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
 
+/** Root of the docs area: every top-level project as a project folder, no inbox. */
+export const ALL_PROJECTS = '*';
+
 /**
- * Visible rows of a project root (or the inbox for null): its folders, its
- * docs, then subproject folders with their own roots.
+ * Visible rows of a project root (or the inbox for null, or every top-level
+ * project for ALL_PROJECTS): its folders, its docs, then subproject folders
+ * with their own roots.
  */
 export function flattenTree(tree: DocTreeData, collapsed: Set<string>, projectId: string | null, depth = 0, parentId: string | null = null): TreeRow[] {
     const rows: TreeRow[] = [];
@@ -63,8 +67,9 @@ export function flattenTree(tree: DocTreeData, collapsed: Set<string>, projectId
         .sort(byPosition)
         .forEach((doc) => rows.push({ kind: 'doc', doc, depth }));
     if (parentId === null && projectId !== null) {
+        const parentProjectId = projectId === ALL_PROJECTS ? null : projectId;
         (tree.projects ?? [])
-            .filter((project) => project.parent_project_id === projectId)
+            .filter((project) => project.parent_project_id === parentProjectId)
             .sort(byPosition)
             .forEach((project) => {
                 rows.push({ kind: 'project', project, depth });
@@ -323,7 +328,7 @@ export function DocTree({ tree, projectId, activeDocId, cursorId, renamingId, co
     const setRenaming = onRename ?? setLocalRenaming;
     const rows = flattenTree(tree, collapsed, projectId);
     const root = useDropZone(`tree-root:${projectId ?? 'inbox'}`, {
-        accepts: (data) => data.type === 'doc' || data.type === 'doc_folder',
+        accepts: (data) => projectId !== ALL_PROJECTS && (data.type === 'doc' || data.type === 'doc_folder'),
         zones: ['inside'],
         onDrop: (data, zone) => dropOn(tree, projectId, data, zone, 'root'),
     });

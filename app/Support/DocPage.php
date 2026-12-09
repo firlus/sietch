@@ -15,30 +15,27 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Inertia\Inertia;
 
 /**
- * Props of the docs area (/docs) and the doc page (/docs/{doc}).
+ * Props of the docs area: /docs and /docs/{doc} (tree of all projects),
+ * /docs/inbox (tree of docs without a project) and a project's docs tab.
  */
 final class DocPage
 {
     /**
+     * The docs area. `scope` is "all" (every project, without the inbox) or
+     * "inbox" (only docs and folders without a project).
+     *
      * @return array<string, mixed>
      */
-    public static function index(User $user): array
+    public static function area(User $user, string $scope, mixed $openDocId): array
     {
         $channel = new PrivateChannel('users.'.$user->id);
+        $openDocId = is_string($openDocId) && $openDocId !== '' ? $openDocId : null;
 
         return [
-            'inbox' => Inertia::live(fn () => self::tree($user, null), on: EntityChanged::NAME, channel: $channel, throttle: 250),
+            'scope' => $scope,
+            'tree' => Inertia::live(fn () => $scope === 'inbox' ? DocTreeBuilder::inbox($user) : DocTreeBuilder::forAll($user), on: EntityChanged::NAME, channel: $channel, throttle: 250),
+            'openDoc' => Inertia::live(fn () => $openDocId ? self::doc($user, $openDocId) : null, on: EntityChanged::NAME, channel: $channel, throttle: 500),
             'recent' => Inertia::live(fn () => self::recent($user), on: EntityChanged::NAME, channel: $channel, throttle: 250),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public static function show(User $user, Doc $doc): array
-    {
-        return [
-            'doc' => Inertia::live(fn () => self::doc($user, $doc->id), on: EntityChanged::NAME, channel: new PrivateChannel('users.'.$user->id), throttle: 500),
         ];
     }
 
@@ -54,22 +51,6 @@ final class DocPage
         return [
             'tree' => Inertia::live(fn () => DocTreeBuilder::for($user, $project), on: EntityChanged::NAME, channel: new PrivateChannel('projects.'.$project->id), throttle: 250),
             'openDoc' => Inertia::live(fn () => $openDocId ? self::doc($user, $openDocId) : null, on: EntityChanged::NAME, channel: new PrivateChannel('users.'.$user->id), throttle: 500),
-        ];
-    }
-
-    /**
-     * Folders and docs of one project root (or the inbox), flat, for a tree.
-     *
-     * @return array{folders: array<int, mixed>, docs: array<int, mixed>}
-     */
-    public static function tree(User $user, ?string $projectId): array
-    {
-        $folders = DocFolder::query()->ownedBy($user)->where('project_id', $projectId)->orderBy('position')->get();
-        $docs = Doc::query()->ownedBy($user)->where('project_id', $projectId)->with('tags:id')->orderBy('position')->get();
-
-        return [
-            'folders' => DocFolderResource::collection($folders)->resolve(),
-            'docs' => DocResource::collection($docs)->resolve(),
         ];
     }
 

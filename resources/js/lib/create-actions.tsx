@@ -40,10 +40,10 @@ export function newEntityEntries(context: NewEntityContext): MenuEntry[] {
 
 /** The creation context of the current page: its project and whether it is a docs page. */
 export function useNewEntityContext(): NewEntityContext {
-    const { props } = usePage<{ project?: Project; tree?: unknown; inbox?: unknown; doc?: { doc: { project_id: string | null } } | null }>();
+    const { props } = usePage<{ project?: Project; tree?: unknown; openDoc?: { doc: { project_id: string | null } } | null }>();
 
     return {
-        projectId: props.project?.id ?? props.doc?.doc.project_id ?? null,
-        inDocs: props.tree !== undefined || props.inbox !== undefined || props.doc !== undefined,
+        projectId: props.project?.id ?? props.openDoc?.doc.project_id ?? null,
+        inDocs: props.tree !== undefined,
     };
 }

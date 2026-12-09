@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
     Route::get('docs', [DocController::class, 'index'])->name('docs.index');
+    Route::get('docs/inbox', [DocController::class, 'inbox'])->name('docs.inbox');
     Route::get('docs/{doc}', [DocController::class, 'show'])->name('docs.show');
     Route::post('docs', [DocController::class, 'store'])->name('docs.store');
     Route::post('docs/{doc}/comments', [DocController::class, 'comment'])->name('docs.comments.store');

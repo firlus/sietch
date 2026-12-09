@@ -1,76 +1,71 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import { DocTree, useCollapsedFolders } from '@/components/docs/doc-tree';
-import AppLayout from '@/layouts/app-layout';
-import { createDoc, createFolder, docMenu, docUrl } from '@/lib/docs';
+import type { DocPageData } from '@/components/docs/doc-pane';
+import { ALL_PROJECTS } from '@/components/docs/doc-tree';
+import { DocWorkspace } from '@/components/docs/doc-workspace';
+import { createDoc, docMenu } from '@/lib/docs';
 import { formatTimestamp } from '@/lib/format';
-import { useShortcuts } from '@/lib/shortcuts';
-import { useCreateHere } from '@/lib/use-create-here';
 import type { Doc, DocTreeData } from '@/types';
 import { EmptyState } from '@/ui/data';
 import { ContextMenu } from '@/ui/menu';
-import { ViewHeader } from '@/ui/navigation';
-import { Button, cx, Icon, IconButton } from '@/ui/primitives';
+import { Icon } from '@/ui/primitives';
 
-type DocsIndexProps = { inbox: DocTreeData; recent: Doc[] };
+type DocsIndexProps = {
+    /** "all" = every project (/docs), "inbox" = docs without a project (/docs/inbox). */
+    scope: 'all' | 'inbox';
+    tree: DocTreeData;
+    openDoc: DocPageData | null;
+    recent: Doc[];
+};
 
-/** Docs area: the inbox tree (docs without a project) and recently changed docs. */
-export default function DocsIndex({ inbox, recent }: DocsIndexProps) {
+function RecentDocs({ recent, onOpen }: { recent: Doc[]; onOpen: (doc: Doc) => void }) {
     const { projects = [], tags = [] } = usePage().props;
-    const { collapsed, toggle } = useCollapsedFolders();
-    const [cursor, setCursor] = useState(0);
 
-    useCreateHere(() => createDoc());
-
-    useShortcuts([
-        { id: 'docs-down', keys: ['j', 'down'], label: 'Cursor nach unten', group: 'Docs', run: () => setCursor((index) => Math.min(recent.length - 1, index + 1)) },
-        { id: 'docs-up', keys: ['k', 'up'], label: 'Cursor nach oben', group: 'Docs', run: () => setCursor((index) => Math.max(0, index - 1)) },
-        { id: 'docs-open', keys: 'enter', label: 'Öffnen', group: 'Docs', run: () => recent[cursor] && router.visit(docUrl(recent[cursor])) },
-    ]);
+    if (recent.length === 0) {
+        return <EmptyState icon="notebook" title="Noch keine Docs" description="Docs sind Markdown-Dokumente mit Live-Vorschau. [[ verknüpft sie mit Aufgaben und Projekten." action="Neuer Doc" shortcut="C" onAction={() => createDoc()} />;
+    }
 
     return (
-        <AppLayout title="Docs">
-            <ViewHeader
-                icon="notebook"
-                crumbs={['Docs']}
-                count={recent.length}
-                actions={
-                    <>
-                        <IconButton icon="folder-plus" label="Neuer Ordner" size="sm" onClick={() => createFolder({ project_id: null })} />
-                        <Button size="sm" variant="primary" icon="plus" shortcut="C" onClick={() => createDoc()}>
-                            Neuer Doc
-                        </Button>
-                    </>
-                }
-            />
-            <div className="sx-docs-split">
-                <nav className="sx-docs-tree-col" aria-label="Eingang">
-                    <div className="sx-docs-col-label">
-                        <Icon name="inbox" size={12} /> Eingang
-                    </div>
-                    <DocTree tree={inbox} projectId={null} collapsed={collapsed} onToggle={toggle} empty={<p className="sx-docs-hint">Docs ohne Projekt erscheinen hier.</p>} />
-                </nav>
-                <section className="sx-docs-main" aria-label="Zuletzt geändert">
-                    <div className="sx-docs-col-label">Zuletzt geändert</div>
-                    {recent.length === 0 ? (
-                        <EmptyState icon="notebook" title="Noch keine Docs" description="Docs sind Markdown-Dokumente mit Live-Vorschau. [[ verknüpft sie mit Aufgaben und Projekten." action="Neuer Doc" shortcut="C" onAction={() => createDoc()} />
-                    ) : (
-                        <div className="sx-doc-list" role="list">
-                            {recent.map((doc, index) => (
-                                <ContextMenu key={doc.id} items={() => docMenu(doc, { projects, tags })}>
-                                    <button type="button" role="listitem" className={cx('sx-doc-list-row', index === cursor && 'is-cursor')} onClick={() => router.visit(docUrl(doc))} onMouseEnter={() => setCursor(index)}>
-                                        <Icon name="notebook" size={14} />
-                                        <span className="sx-doc-list-title">{doc.title}</span>
-                                        <span className="sx-doc-list-excerpt">{doc.excerpt}</span>
-                                        <span className="sx-doc-list-meta">{doc.project_path ?? 'Eingang'}</span>
-                                        <span className="sx-doc-list-meta sx-tabular">{formatTimestamp(doc.updated_at)}</span>
-                                    </button>
-                                </ContextMenu>
-                            ))}
-                        </div>
-                    )}
-                </section>
+        <section className="sx-docs-main" aria-label="Zuletzt geändert">
+            <div className="sx-docs-col-label">Zuletzt geändert</div>
+            <div className="sx-doc-list" role="list">
+                {recent.map((doc) => (
+                    <ContextMenu key={doc.id} items={() => docMenu(doc, { projects, tags })}>
+                        <button type="button" role="listitem" className="sx-doc-list-row" onClick={() => onOpen(doc)}>
+                            <Icon name="notebook" size={14} />
+                            <span className="sx-doc-list-title">{doc.title}</span>
+                            <span className="sx-doc-list-excerpt">{doc.excerpt}</span>
+                            <span className="sx-doc-list-meta">{doc.project_path ?? 'Eingang'}</span>
+                            <span className="sx-doc-list-meta sx-tabular">{formatTimestamp(doc.updated_at)}</span>
+                        </button>
+                    </ContextMenu>
+                ))}
             </div>
-        </AppLayout>
+        </section>
+    );
+}
+
+/**
+ * The docs area: /docs shows every project with its subprojects, folders and
+ * docs; /docs/inbox the docs without a project. /docs/{id} is /docs with that
+ * doc open.
+ */
+export default function DocsIndex({ scope, tree, openDoc, recent }: DocsIndexProps) {
+    const inbox = scope === 'inbox';
+    const base = inbox ? '/docs/inbox' : '/docs';
+    const docHref = (docId: string | null) => (docId ? `${base}?doc=${docId}` : base);
+
+    return (
+        <DocWorkspace
+            title={inbox ? 'Docs-Eingang' : 'Docs'}
+            icon={inbox ? 'inbox' : 'notebook'}
+            crumbs={inbox ? ['Docs', 'Eingang'] : ['Docs']}
+            tree={tree}
+            rootProjectId={inbox ? null : ALL_PROJECTS}
+            openDoc={openDoc}
+            docHref={docHref}
+            treeLabel={inbox ? 'Docs ohne Projekt' : 'Alle Projekte'}
+            treeEmpty={<p className="sx-docs-hint">{inbox ? 'Docs ohne Projekt erscheinen hier. C legt einen an.' : 'Noch keine Projekte mit Docs.'}</p>}
+            empty={inbox ? undefined : <RecentDocs recent={recent} onOpen={(doc) => router.visit(docHref(doc.id), { preserveState: true, preserveScroll: true, only: ['openDoc', 'tree'] })} />}
+        />
     );
 }

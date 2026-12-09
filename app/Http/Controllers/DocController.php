@@ -18,14 +18,28 @@ use Inertia\Response;
 
 class DocController extends Controller
 {
+    /**
+     * The tree of all projects, their folders and docs; `?doc=` opens a doc next to it.
+     */
     public function index(Request $request): Response
     {
-        return Inertia::render('docs/index', DocPage::index($request->user()));
+        return Inertia::render('docs/index', DocPage::area($request->user(), 'all', $request->query('doc')));
     }
 
+    /**
+     * Docs › Eingang: docs and folders without a project.
+     */
+    public function inbox(Request $request): Response
+    {
+        return Inertia::render('docs/index', DocPage::area($request->user(), 'inbox', $request->query('doc')));
+    }
+
+    /**
+     * The same docs area with this doc selected, so links and mentions work.
+     */
     public function show(Request $request, Doc $doc): Response
     {
-        return Inertia::render('docs/show', DocPage::show($request->user(), $doc));
+        return Inertia::render('docs/index', DocPage::area($request->user(), $doc->project_id ? 'all' : 'inbox', $doc->id));
     }
 
     public function store(Request $request, CreateDoc $createDoc): RedirectResponse

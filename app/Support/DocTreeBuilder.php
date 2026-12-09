@@ -60,4 +60,62 @@ final class DocTreeBuilder
             'projects' => $virtual,
         ];
     }
+
+    /**
+     * The whole hierarchy for the docs area: every non-archived project as a
+     * project folder (roots have no parent_project_id), with all folders and
+     * docs that belong to a project. Children of archived projects are hidden
+     * with them. Docs without a project live in the inbox, not here.
+     *
+     * @return array{folders: array<int, mixed>, docs: array<int, mixed>, projects: array<int, array<string, mixed>>}
+     */
+    public static function forAll(User $user): array
+    {
+        $projects = Project::query()->ownedBy($user)->orderBy('position')->get(['id', 'parent_id', 'name', 'emoji', 'color', 'position', 'archived_at']);
+
+        $visible = [];
+        $queue = [null];
+        while ($queue !== []) {
+            $parentId = array_shift($queue);
+            foreach ($projects->where('parent_id', $parentId)->whereNull('archived_at') as $project) {
+                $visible[] = $project;
+                $queue[] = $project->id;
+            }
+        }
+        $ids = array_map(fn (Project $project) => $project->id, $visible);
+
+        $folders = DocFolder::query()->ownedBy($user)->whereIn('project_id', $ids)->orderBy('position')->get();
+        $docs = Doc::query()->ownedBy($user)->whereIn('project_id', $ids)->with('tags:id')->orderBy('position')->get();
+
+        return [
+            'folders' => DocFolderResource::collection($folders)->resolve(),
+            'docs' => DocResource::collection($docs)->resolve(),
+            'projects' => array_map(fn (Project $project) => [
+                'id' => 'project:'.$project->id,
+                'project_id' => $project->id,
+                'parent_project_id' => $project->parent_id,
+                'name' => $project->name,
+                'emoji' => $project->emoji,
+                'color' => $project->color,
+                'position' => $project->position,
+            ], $visible),
+        ];
+    }
+
+    /**
+     * Folders and docs without a project.
+     *
+     * @return array{folders: array<int, mixed>, docs: array<int, mixed>, projects: array<int, array<string, mixed>>}
+     */
+    public static function inbox(User $user): array
+    {
+        $folders = DocFolder::query()->ownedBy($user)->whereNull('project_id')->orderBy('position')->get();
+        $docs = Doc::query()->ownedBy($user)->whereNull('project_id')->with('tags:id')->orderBy('position')->get();
+
+        return [
+            'folders' => DocFolderResource::collection($folders)->resolve(),
+            'docs' => DocResource::collection($docs)->resolve(),
+            'projects' => [],
+        ];
+    }
 }
