@@ -1,15 +1,13 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import { projectCrumbs } from '@/components/project-crumb';
 import { TaskBoard } from '@/components/tasks/task-board';
 import { TaskDetail } from '@/components/tasks/task-detail';
 import { TaskList, type GroupBy } from '@/components/tasks/task-list';
 import { TaskViewHeader, type TaskFilters } from '@/components/tasks/task-view-header';
 import AppLayout from '@/layouts/app-layout';
 import { isoDate, today } from '@/lib/format';
-import { projectMenu } from '@/lib/projects';
 import type { OpenTask } from '@/lib/tasks';
 import type { Project, Task } from '@/types';
-import { ContextMenu } from '@/ui/menu';
-import { LabelDot } from '@/ui/primitives';
 import type { IconName } from '@/ui/icons';
 
 type View = 'inbox' | 'today' | 'upcoming' | 'all' | 'project';
@@ -67,19 +65,7 @@ export default function TasksIndex(props: TaskPageProps) {
     const title = project?.name ?? config?.title ?? 'Aufgaben';
 
     const crumbs = project
-        ? [
-              ...(props.breadcrumbs ?? []).map((crumb) => (
-                  <Link key={crumb.id} href={`/projects/${crumb.id}`} className="sx-crumb-link">
-                      {crumb.emoji ?? <LabelDot color={crumb.color} />} {crumb.name}
-                  </Link>
-              )),
-              <ContextMenu key="self" items={() => projectMenu(project)}>
-                  <Link href={`/projects/${project.id}`} className="sx-crumb-link">
-                      {project.emoji && <span>{project.emoji}</span>} {project.name}
-                  </Link>
-              </ContextMenu>,
-              'Aufgaben',
-          ]
+        ? [...projectCrumbs(props.breadcrumbs ?? [], project), 'Aufgaben']
         : ['Aufgaben', title];
 
     return (
@@ -87,7 +73,6 @@ export default function TasksIndex(props: TaskPageProps) {
             <TaskViewHeader
                 crumbs={crumbs}
                 icon={project ? undefined : config?.icon}
-                lead={project && !project.emoji ? <LabelDot color={project.color} size={10} /> : undefined}
                 filters={props.filters}
                 layout={props.layout}
                 groupBy={props.group ?? config?.group ?? 'status'}

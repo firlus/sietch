@@ -1,19 +1,17 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { ProjectCrumb } from '@/components/project-crumb';
 import { DocBody, DocSidebar, DocTitle, type DocPageData } from '@/components/docs/doc-pane';
 import AppLayout from '@/layouts/app-layout';
 import { copyText } from '@/lib/clipboard';
 import { createDoc, docUrl, trashDoc } from '@/lib/docs';
 import { startLinking } from '@/lib/link-actions';
-import { projectMenu } from '@/lib/projects';
 import { useShortcuts } from '@/lib/shortcuts';
 import { useCreateHere } from '@/lib/use-create-here';
 import { EmptyState } from '@/ui/data';
-import { ContextMenu } from '@/ui/menu';
 import { ViewHeader } from '@/ui/navigation';
-import { Icon, LabelDot } from '@/ui/primitives';
+import { Icon } from '@/ui/primitives';
 
 export default function DocShow({ doc: data }: { doc: DocPageData | null }) {
-    const { projects = [] } = usePage().props;
 
     useCreateHere(() => createDoc(data ? { project_id: data.doc.project_id, folder_id: data.doc.folder_id } : {}));
 
@@ -40,16 +38,9 @@ export default function DocShow({ doc: data }: { doc: DocPageData | null }) {
     const lastProject = breadcrumbs.projects.at(-1);
     const crumbs = [
         ...(breadcrumbs.projects.length === 0 ? [<Link key="docs" href="/docs" className="sx-crumb-link">Docs</Link>] : []),
-        ...breadcrumbs.projects.map((crumb) => {
-            const project = projects.find((item) => item.id === crumb.id);
-            const link = (
-                <Link key={crumb.id} href={crumb.id === lastProject?.id ? `/projects/${crumb.id}/docs` : `/projects/${crumb.id}`} className="sx-crumb-link">
-                    {crumb.emoji ?? <LabelDot color={crumb.color} />} {crumb.name}
-                </Link>
-            );
-
-            return project ? <ContextMenu key={crumb.id} items={() => projectMenu(project)}>{link}</ContextMenu> : link;
-        }),
+        ...breadcrumbs.projects.map((crumb) =>
+            crumb.id === lastProject?.id ? <ProjectCrumb key={crumb.id} project={crumb} href={`/projects/${crumb.id}/docs`} current /> : <ProjectCrumb key={crumb.id} project={crumb} href={`/projects/${crumb.id}`} />,
+        ),
         ...breadcrumbs.folders.map((folder) => (
             <span key={folder.id} className="sx-crumb-plain">
                 <Icon name="folder" size={12} /> {folder.name}

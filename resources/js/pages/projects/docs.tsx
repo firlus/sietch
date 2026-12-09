@@ -1,18 +1,19 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import { projectCrumbs } from '@/components/project-crumb';
 import { useState } from 'react';
 import { DocBody, DocSidebar, DocTitle, type DocPageData } from '@/components/docs/doc-pane';
 import { DocTree, flattenTree, treeRowId, useCollapsedFolders, type TreeRow } from '@/components/docs/doc-tree';
 import AppLayout from '@/layouts/app-layout';
 import { copyText } from '@/lib/clipboard';
 import { createDoc, createFolder, docUrl, renameFolder, trashDoc, trashFolder } from '@/lib/docs';
-import { projectMenu, setSubprojectDocs } from '@/lib/projects';
+import { setSubprojectDocs } from '@/lib/projects';
 import { useShortcuts } from '@/lib/shortcuts';
 import { useCreateHere } from '@/lib/use-create-here';
 import type { Doc, DocTreeData, Project } from '@/types';
 import { EmptyState } from '@/ui/data';
 import { ContextMenu, DropdownMenu } from '@/ui/menu';
 import { Tabs, ViewHeader } from '@/ui/navigation';
-import { Button, IconButton, LabelDot } from '@/ui/primitives';
+import { Button, IconButton } from '@/ui/primitives';
 
 type ProjectDocsProps = {
     project: Project;
@@ -107,25 +108,12 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
         },
     ]);
 
-    const crumbs = [
-        ...breadcrumbs.map((crumb) => (
-            <Link key={crumb.id} href={`/projects/${crumb.id}`} className="sx-crumb-link">
-                {crumb.emoji ?? <LabelDot color={crumb.color} />} {crumb.name}
-            </Link>
-        )),
-        <ContextMenu key="self" items={() => projectMenu(project)}>
-            <Link href={`/projects/${project.id}`} className="sx-crumb-link">
-                {project.emoji && <span>{project.emoji}</span>} {project.name}
-            </Link>
-        </ContextMenu>,
-        'Docs',
-    ];
+    const crumbs = [...projectCrumbs(breadcrumbs, project), 'Docs'];
 
     return (
         <AppLayout title={`${project.name} · Docs`} detail={openDoc ? <DocSidebar key={openDoc.doc.id} data={openDoc} reload={RELOAD} afterTrash={() => openDocument(null)} /> : undefined}>
             <ViewHeader
                 crumbs={crumbs}
-                lead={project.emoji ? undefined : <LabelDot color={project.color} size={10} />}
                 actions={
                     <>
                         {hasSubprojects && (

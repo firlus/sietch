@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { projectCrumbs } from '@/components/project-crumb';
 import { TaskViewHeader } from '@/components/tasks/task-view-header';
 import AppLayout from '@/layouts/app-layout';
 import { createDoc, docMenu, docUrl } from '@/lib/docs';
@@ -42,24 +43,12 @@ export default function ProjectShow(props: TaskPageProps & { project: Project; o
     const tasks = overview.sections.find((section) => section.type === 'task');
     const docs = overview.sections.find((section) => section.type === 'doc');
 
-    const crumbs = [
-        ...(props.breadcrumbs ?? []).map((crumb) => (
-            <Link key={crumb.id} href={`/projects/${crumb.id}`} className="sx-crumb-link">
-                {crumb.emoji ?? <LabelDot color={crumb.color} />} {crumb.name}
-            </Link>
-        )),
-        <ContextMenu key="self" items={() => projectMenu(project)}>
-            <span className="sx-crumb-link">
-                {project.emoji && <span>{project.emoji}</span>} {project.name}
-            </span>
-        </ContextMenu>,
-    ];
+    const crumbs = projectCrumbs(props.breadcrumbs ?? [], project, undefined);
 
     return (
         <AppLayout title={project.name} detail={taskDetail(props, projects, tags)}>
             <TaskViewHeader
                 crumbs={crumbs}
-                lead={project.emoji ? undefined : <LabelDot color={project.color} size={10} />}
                 filters={props.filters}
                 layout={props.layout}
                 groupBy={props.group ?? 'status'}
