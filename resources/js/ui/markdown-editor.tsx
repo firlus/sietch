@@ -6,6 +6,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { MentionMap } from '@/types';
 import { insertLink, wrapSelection } from './markdown-editor/commands';
 import { livePreview } from './markdown-editor/live-preview';
+import { mentionCompletion } from './markdown-editor/mention-completion';
 import { mentionsField, setMentions } from './markdown-editor/mentions-state';
 
 export type MarkdownEditorVariant = 'full' | 'inline' | 'compact';
@@ -25,7 +26,8 @@ type MarkdownEditorProps = {
     placeholder?: string;
     autoFocus?: boolean;
     mentions?: MentionMap;
-    /** Extra extensions, e.g. mention autocompletion. */
+    /** Offer [[ / @ mention autocompletion (default on). */
+    mentionSearch?: boolean;
     extensions?: Extension[];
     className?: string;
     ariaLabel?: string;
@@ -36,7 +38,7 @@ type MarkdownEditorProps = {
  * stays plain markdown; saving (debounced, on blur) is up to the caller.
  */
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
-    { value, onChange, onSave, onBlur, onEscape, variant = 'inline', placeholder, autoFocus, mentions, extensions = [], className, ariaLabel },
+    { value, onChange, onSave, onBlur, onEscape, variant = 'inline', placeholder, autoFocus, mentions, mentionSearch = true, extensions = [], className, ariaLabel },
     ref,
 ) {
     const host = useRef<HTMLDivElement>(null);
@@ -97,6 +99,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                     EditorView.lineWrapping,
                     mentionsField,
                     livePreview,
+                    mentionSearch ? mentionCompletion() : [],
                     ...extensions,
                     editorKeymap,
                     placeholder ? placeholderExtension(placeholder) : [],

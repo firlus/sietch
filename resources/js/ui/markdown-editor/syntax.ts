@@ -39,3 +39,30 @@ export function wrapText(text: string, marker: string): string {
 
     return `${marker}${text}${marker}`;
 }
+
+export type MentionQuery = { from: number; text: string; types: EntityType[] };
+
+const TYPE_PREFIXES: Record<string, EntityType> = { t: 'task', d: 'doc', j: 'project' };
+
+/**
+ * The mention query being typed before the cursor: "[[steuer" or "@steu".
+ * An "@" inside a word (a@b.de) does not count. `t:`, `d:`, `j:` narrow the type.
+ */
+export function mentionQueryBefore(textBefore: string, lineStart: number): MentionQuery | null {
+    const bracket = /\[\[([^\]\n[]*)$/.exec(textBefore);
+    const at = bracket ? null : /(^|\s)@([^\s@]*)$/.exec(textBefore);
+    if (!bracket && !at) {
+        return null;
+    }
+
+    let text = bracket ? bracket[1] : at![2];
+    const from = lineStart + (bracket ? bracket.index : at!.index + at![1].length);
+    let types: EntityType[] = [];
+    const prefix = /^([tdj]):/i.exec(text);
+    if (prefix) {
+        types = [TYPE_PREFIXES[prefix[1].toLowerCase()]];
+        text = text.slice(2);
+    }
+
+    return { from, text: text.trim(), types };
+}
