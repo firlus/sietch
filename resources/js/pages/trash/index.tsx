@@ -9,7 +9,7 @@ import { ViewHeader } from '@/ui/navigation';
 import { Dialog, toast } from '@/ui/overlays';
 import { Button, cx, Icon } from '@/ui/primitives';
 
-type TrashType = 'task' | 'doc' | 'doc_folder';
+type TrashType = 'task' | 'doc' | 'doc_folder' | 'mail';
 
 type TrashItem = { type: TrashType; id: string; title: string; subtitle: string | null; included: number; deleted_at: string; purge_at: string };
 
@@ -17,6 +17,7 @@ const TYPES: Record<TrashType, { label: string; icon: IconName; restore: (id: st
     task: { label: 'Aufgaben', icon: 'circle-check', restore: (id) => `/tasks/${id}/restore` },
     doc: { label: 'Docs', icon: 'notebook', restore: (id) => `/docs/${id}/restore` },
     doc_folder: { label: 'Ordner', icon: 'folder', restore: (id) => `/doc-folders/${id}/restore` },
+    mail: { label: 'Mails', icon: 'mail', restore: (id) => `/mails/${id}/restore` },
 };
 
 const options = { preserveScroll: true, preserveState: true } as const;

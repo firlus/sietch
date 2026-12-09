@@ -35,7 +35,7 @@ export type Project = {
     open_task_count: number;
 };
 
-export type EntityType = 'task' | 'doc' | 'project';
+export type EntityType = 'task' | 'doc' | 'project' | 'mail';
 
 export type Doc = {
     id: string;

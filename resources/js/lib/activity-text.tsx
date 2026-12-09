@@ -4,7 +4,7 @@ import { TYPE_LABELS } from '@/lib/link-actions';
 import type { EntityRef, Task } from '@/types';
 import { Avatar, Icon, PRIORITY_LABELS, STATUS_LABELS } from '@/ui/primitives';
 
-export type Activity = { id: string; event: string; changes: Record<string, { from: unknown; to: unknown }> | null; actor: { type: 'user' | 'agent'; name: string }; created_at: string };
+export type Activity = { id: string; event: string; changes: Record<string, { from: unknown; to: unknown }> | null; actor: { type: 'user' | 'agent' | 'system'; name: string }; created_at: string };
 
 export const RECURRENCE_PRESETS: Array<{ value: string; label: string }> = [
     { value: 'FREQ=DAILY', label: 'Täglich' },
@@ -31,6 +31,7 @@ const FIELD_LABELS: Record<string, string> = {
     recurrence_mode: 'Wiederholungsart',
     tags: 'Labels',
     folder_id: 'Ordner',
+    is_archived: 'Archiviert',
     body: 'Inhalt',
 };
 
@@ -60,10 +61,16 @@ function describeValue(field: string, value: unknown): string {
     return String(value);
 }
 
-/** One history line; `noun` names the subject (task or doc). */
-export function describeActivity(activity: Activity, noun: 'task' | 'doc' = 'task'): ReactNode {
-    const subject = noun === 'doc' ? 'das Doc' : 'die Aufgabe';
+export type ActivityNoun = 'task' | 'doc' | 'mail';
+
+/** One history line; `noun` names the subject (task, doc or mail). */
+export function describeActivity(activity: Activity, noun: ActivityNoun = 'task'): ReactNode {
+    const subject = noun === 'doc' ? 'das Doc' : noun === 'mail' ? 'die Mail' : 'die Aufgabe';
     switch (activity.event) {
+        case 'received':
+            return 'hat die Mail empfangen';
+        case 'sent':
+            return 'hat die Mail gesendet';
         case 'created':
             return `hat ${subject} angelegt`;
         case 'completed':
@@ -109,7 +116,15 @@ export function describeActivity(activity: Activity, noun: 'task' | 'doc' = 'tas
     );
 }
 
-export function ActorMark({ actor }: { actor: { type: 'user' | 'agent'; name: string } }) {
+export function ActorMark({ actor }: { actor: { type: 'user' | 'agent' | 'system'; name: string } }) {
+    if (actor.type === 'system') {
+        return (
+            <span className="sx-agent-mark" title={actor.name}>
+                <Icon name="mail" size={12} />
+            </span>
+        );
+    }
+
     return actor.type === 'agent' ? (
         <span className="sx-agent-mark" title={`Agent: ${actor.name}`}>
             <Icon name="bot" size={12} />

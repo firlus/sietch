@@ -20,7 +20,14 @@ use App\Mcp\Tools\Links\ListLinks;
 use App\Mcp\Tools\Mailboxes\CreateMailboxTool;
 use App\Mcp\Tools\Mailboxes\DeleteMailboxTool;
 use App\Mcp\Tools\Mailboxes\ListMailboxes;
+use App\Mcp\Tools\Mailboxes\SyncMailboxTool;
 use App\Mcp\Tools\Mailboxes\UpdateMailboxTool;
+use App\Mcp\Tools\Mails\AddMailComment;
+use App\Mcp\Tools\Mails\DeleteMailTool;
+use App\Mcp\Tools\Mails\GetMail;
+use App\Mcp\Tools\Mails\ListMails;
+use App\Mcp\Tools\Mails\RestoreMailTool;
+use App\Mcp\Tools\Mails\UpdateMailTool;
 use App\Mcp\Tools\Projects\CreateProjectTool;
 use App\Mcp\Tools\Projects\DeleteProjectTool;
 use App\Mcp\Tools\Projects\ListProjects;
@@ -47,9 +54,9 @@ use Laravel\Mcp\Server\Attributes\Version;
  * The one MCP server of Sietch. Every entity type adds its tools here.
  */
 #[Name('Sietch')]
-#[Version('0.4.0')]
+#[Version('0.5.0')]
 #[Instructions(<<<'MARKDOWN'
-    Sietch is the user's self-hosted organizer (tasks and docs now; mail, calendar, contacts and files later).
+    Sietch is the user's self-hosted organizer (tasks, docs and mail now; calendar, contacts and files later).
 
     Model:
     - Projects nest without limit. Every entity sits in at most one project and also counts towards all ancestor projects, so filtering a parent project includes its subprojects.
@@ -59,10 +66,11 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Recurring tasks move to their next date when completed.
     - Docs are markdown documents with a title, labels and comments. Like tasks they sit in at most one project (otherwise the inbox). Folders nest without limit; a doc in a folder always has the folder's project. Use folders_list to see a project's tree and docs_update with append to add to a long doc.
     - Deleting tasks, docs or folders moves them to the trash for 30 days.
-    - Mailboxes are connected IMAP/SMTP accounts with a display name and an optional default project (mailboxes_list, mailboxes_create, mailboxes_update, mailboxes_delete). Passwords are write-only.
+    - Mailboxes are connected IMAP/SMTP accounts with a display name and an optional default project (mailboxes_list, mailboxes_create, mailboxes_update, mailboxes_delete, mailboxes_sync). Passwords are write-only.
+    - Mails are synced from the mailboxes every minute. Like tasks they sit in at most one project (otherwise the inbox), have labels, comments, history and links; mails of one conversation share a thread_key. mails_list shows the inbox (not archived) by default; mails_update moves, labels, marks read or archives (synced back to the server).
 
     Mentions and links:
-    - In task descriptions, comments and doc bodies, mention entities as [[task:ULID]], [[doc:ULID]] or [[project:ULID]] (optionally [[doc:ULID|label]]). Shorthands [[task:Exact title]], [[doc:Exact title]] and [[project:Name]] are resolved on save.
+    - In task descriptions, comments and doc bodies, mention entities as [[task:ULID]], [[doc:ULID]], [[mail:ULID]] or [[project:ULID]] (optionally [[doc:ULID|label]]). Shorthands [[task:Exact title]], [[doc:Exact title]] and [[project:Name]] are resolved on save.
     - Every mention links the two entities; links_list shows all connections of an entity in both directions. links_create links entities without a mention.
 
     Working style:
@@ -109,6 +117,13 @@ class SietchServer extends Server
         CreateMailboxTool::class,
         UpdateMailboxTool::class,
         DeleteMailboxTool::class,
+        SyncMailboxTool::class,
+        ListMails::class,
+        GetMail::class,
+        UpdateMailTool::class,
+        DeleteMailTool::class,
+        RestoreMailTool::class,
+        AddMailComment::class,
     ];
 
     protected array $resources = [];

@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { ActorMark, describeActivity, type Activity } from '@/lib/activity-text';
+import { ActorMark, describeActivity, type Activity, type ActivityNoun } from '@/lib/activity-text';
 import { formatTimestamp } from '@/lib/format';
 import type { MentionMap } from '@/types';
 import { MarkdownEditor } from '@/ui/markdown-editor';
 import { MarkdownView } from '@/ui/markdown-view';
 import { Button } from '@/ui/primitives';
 
-type Comment = { id: string; body: string; actor: { type: 'user' | 'agent'; name: string }; created_at: string };
+type Comment = { id: string; body: string; actor: { type: 'user' | 'agent' | 'system'; name: string }; created_at: string };
 
 /** "Verlauf": comments and history in time order, with a comment composer. */
-export function Timeline({ noun, comments, activities, mentions, onSend }: { noun: 'task' | 'doc'; comments: Comment[]; activities: Activity[]; mentions: MentionMap; onSend: (body: string, done: () => void) => void }) {
+export function Timeline({ noun, comments, activities, mentions, onSend }: { noun: ActivityNoun; comments: Comment[]; activities: Activity[]; mentions: MentionMap; onSend: (body: string, done: () => void) => void }) {
     const [body, setBody] = useState('');
     const [composerKey, setComposerKey] = useState(0);
     const entries = [

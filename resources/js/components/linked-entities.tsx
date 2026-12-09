@@ -4,8 +4,8 @@ import { ContextMenu } from '@/ui/menu';
 import { cx, Icon } from '@/ui/primitives';
 import type { IconName } from '@/ui/icons';
 
-const ORDER: Array<EntityRef['type']> = ['task', 'doc', 'project'];
-const GROUP_LABELS: Record<EntityRef['type'], string> = { task: 'Aufgaben', doc: 'Docs', project: 'Projekte' };
+const ORDER: Array<EntityRef['type']> = ['task', 'doc', 'mail', 'project'];
+const GROUP_LABELS: Record<EntityRef['type'], string> = { task: 'Aufgaben', doc: 'Docs', mail: 'Mails', project: 'Projekte' };
 
 /** "Verknüpft": every entity connected to the open one, grouped by type. */
 export function LinkedEntities({ links }: { links: LinkedEntity[] }) {

@@ -7,6 +7,7 @@ use App\Http\Resources\TaskResource;
 use App\Models\Contracts\Linkable;
 use App\Models\Doc;
 use App\Models\DocFolder;
+use App\Models\Mail;
 use App\Models\Mailbox;
 use App\Models\Project;
 use App\Models\Tag;
@@ -74,6 +75,51 @@ abstract class SietchTool extends Tool
         }
 
         return $project;
+    }
+
+    /**
+     * Resolve a mail by ULID.
+     */
+    protected function findMail(User $user, mixed $reference, bool $withTrashed = false): Mail
+    {
+        $query = $withTrashed ? Mail::withTrashed() : Mail::query();
+        $mail = $query->ownedBy($user)->whereKey((string) $reference)->first();
+        if ($mail === null) {
+            throw ValidationException::withMessages(['mail' => "Keine Mail „{$reference}“ gefunden. Rufe mails_list auf, um IDs zu sehen."]);
+        }
+
+        return $mail;
+    }
+
+    /**
+     * A mail for agents: header, assignment and state; the body only on request.
+     *
+     * @return array<string, mixed>
+     */
+    protected function presentMail(Mail $mail, bool $withBody = false, bool $withHtml = false): array
+    {
+        return [
+            'id' => $mail->id,
+            'subject' => $mail->linkTitle(),
+            'from' => ['name' => $mail->from_name, 'email' => $mail->from_email],
+            'to' => $mail->to ?? [],
+            'cc' => $mail->cc ?? [],
+            'date' => $mail->date?->toIso8601String(),
+            'direction' => $mail->direction,
+            'mailbox' => $mail->mailbox?->name,
+            'project_id' => $mail->project_id,
+            'project_path' => $mail->project_id ? \App\Support\ProjectPaths::path($mail->user_id, $mail->project_id) : null,
+            'project_source' => $mail->project_source,
+            'tags' => $mail->tags()->pluck('name')->all(),
+            'is_read' => $mail->is_read,
+            'is_archived' => $mail->is_archived,
+            'thread_key' => $mail->thread_key,
+            'snippet' => $mail->snippet,
+            'has_attachments' => $mail->has_attachments,
+            'url' => url($mail->linkUrl()),
+            ...($withBody ? ['text' => $mail->text_body ?? Mail::snippetFor(null, $mail->html_body)] : []),
+            ...($withHtml ? ['html' => $mail->html_body] : []),
+        ];
     }
 
     /**

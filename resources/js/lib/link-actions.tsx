@@ -8,7 +8,7 @@ import type { MenuEntry } from '@/ui/menu';
 /** Props that show links; reloaded after a link change. */
 const LINK_PROPS = ['openTask', 'doc', 'tasks'];
 
-export const TYPE_LABELS: Record<EntityRef['type'], string> = { task: 'Aufgabe', doc: 'Doc', project: 'Projekt' };
+export const TYPE_LABELS: Record<EntityRef['type'], string> = { task: 'Aufgabe', doc: 'Doc', project: 'Projekt', mail: 'Mail' };
 
 /** Open the palette in "Verknüpfen mit …" mode (L). */
 export function startLinking(from: LinkSource): void {

@@ -10,6 +10,7 @@ const TYPE_ICONS: Record<EntityType, IconName> = {
     task: 'circle-check',
     doc: 'notebook',
     project: 'folder-kanban',
+    mail: 'mail',
 };
 
 type MentionChipProps = {

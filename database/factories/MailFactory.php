@@ -20,7 +20,6 @@ class MailFactory extends Factory
         $body = fake()->paragraph();
 
         return [
-            'user_id' => fn (array $attributes) => Mailbox::query()->find($attributes['mailbox_id'])?->user_id,
             'mailbox_id' => Mailbox::factory(),
             'mail_folder_id' => null,
             'uid' => null,
@@ -43,6 +42,16 @@ class MailFactory extends Factory
             'project_id' => null,
             'project_source' => null,
         ];
+    }
+
+    /**
+     * A mail belongs to the user of its mailbox.
+     */
+    public function configure(): static
+    {
+        return $this->afterMaking(function (Mail $mail) {
+            $mail->user_id ??= Mailbox::query()->whereKey($mail->mailbox_id)->value('user_id');
+        });
     }
 
     public function unread(): static

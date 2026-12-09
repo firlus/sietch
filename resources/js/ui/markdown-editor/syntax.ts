@@ -1,7 +1,7 @@
 import type { EntityType } from '@/types';
 
 /** Stored mention token: [[task:ULID]], [[doc:ULID|Alias]] … (see App\Support\Mentions). */
-export const MENTION_SOURCE = String.raw`\[\[(task|doc|project):([0-9a-hjkmnp-tv-z]{26})(?:\|([^\]\n]+))?\]\]`;
+export const MENTION_SOURCE = String.raw`\[\[(task|doc|project|mail):([0-9a-hjkmnp-tv-z]{26})(?:\|([^\]\n]+))?\]\]`;
 
 export type MentionToken = { from: number; to: number; type: EntityType; id: string; alias: string | null };
 
