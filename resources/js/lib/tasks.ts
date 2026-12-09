@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import type { Errors, OptimisticCallback } from '@inertiajs/core';
-import type { MentionMap, Priority, Task, TaskStatus } from '@/types';
+import type { LinkedEntity, MentionMap, Priority, Task, TaskStatus } from '@/types';
 import { toast } from '@/ui/overlays';
 import { countTasks } from './format';
 import { pushUndo } from './undo';
@@ -33,6 +33,7 @@ export type OpenTask = {
     subtasks: Task[];
     comments: Array<{ id: string; body: string; actor: { type: 'user' | 'agent'; name: string }; created_at: string }>;
     activities: Array<{ id: string; event: string; changes: Record<string, { from: unknown; to: unknown }> | null; actor: { type: 'user' | 'agent'; name: string }; created_at: string }>;
+    links: LinkedEntity[];
     mentions: MentionMap;
 };
 
