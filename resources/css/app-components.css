@@ -298,3 +298,17 @@
 .cm-mention-option-icon.mention-task { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
 .cm-mention-option-icon.mention-doc { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6h4M2 10h4M2 14h4M2 18h4'/%3E%3Crect width='16' height='20' x='4' y='2' rx='2'/%3E%3Cpath d='M16 2v20'/%3E%3C/svg%3E"); }
 .cm-mention-option-icon.mention-project { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 13v-2M7 13v-2M11 13v-2'/%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3C/svg%3E"); }
+
+/* ---------- Verknüpft */
+.sx-linked-empty { color: var(--text-tertiary); font-size: 12px; }
+.sx-linked-empty code, .sx-linked-empty kbd { font-family: var(--font-mono); font-size: 11px; background: var(--bg-inset); border-radius: var(--radius-xs); padding: 0 3px; }
+.sx-linked-group { display: flex; flex-direction: column; }
+.sx-linked-row { display: flex; align-items: center; gap: var(--space-8); height: 28px; padding: 0 var(--space-6); margin: 0 calc(var(--space-6) * -1); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.sx-linked-row:hover, .sx-linked-row[data-state='open'] { background: var(--bg-hover); }
+.sx-linked-row .sx-icon { color: var(--text-secondary); flex: none; }
+.sx-linked-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-linked-sub { color: var(--text-tertiary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.sx-linked-row.is-closed .sx-linked-title { color: var(--text-secondary); }
+.sx-linked-row.is-trashed { cursor: default; color: var(--text-tertiary); }
+.sx-linked-row.is-trashed .sx-linked-title { text-decoration: line-through; }
+.sx-linked-kind { color: var(--text-tertiary) !important; }

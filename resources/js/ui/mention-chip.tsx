@@ -1,7 +1,9 @@
 import { router } from '@inertiajs/react';
 import type { MouseEvent } from 'react';
+import { linkedEntityMenu } from '@/lib/link-actions';
 import type { EntityRef, EntityType } from '@/types';
 import type { IconName } from '@/ui/icons';
+import { ContextMenu } from '@/ui/menu';
 import { Icon } from '@/ui/primitives';
 
 const TYPE_ICONS: Record<EntityType, IconName> = {
@@ -31,7 +33,7 @@ export function MentionChip({ type, id, alias, entity }: MentionChipProps) {
         }
     };
 
-    return (
+    const chip = (
         <span
             className={['sx-mention', trashed ? 'is-trashed' : '', entity?.closed ? 'is-closed' : ''].join(' ').trim()}
             title={tooltip}
@@ -45,4 +47,6 @@ export function MentionChip({ type, id, alias, entity }: MentionChipProps) {
             <span className="sx-mention-title">{title}</span>
         </span>
     );
+
+    return entity ? <ContextMenu items={() => linkedEntityMenu(entity)}>{chip}</ContextMenu> : chip;
 }

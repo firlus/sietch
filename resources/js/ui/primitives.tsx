@@ -384,7 +384,7 @@ export function PriorityIcon({ priority = 'none', size = 14 }: { priority?: Prio
     );
 }
 
-export type EntityType = 'mail' | 'task' | 'event' | 'file' | 'project' | 'contact' | 'note' | 'action' | 'view' | 'tag';
+export type EntityType = 'mail' | 'task' | 'event' | 'file' | 'project' | 'contact' | 'doc' | 'action' | 'view' | 'tag';
 
 const ENTITY: Record<EntityType, [IconName, string]> = {
     mail: ['mail', 'Mail'],
@@ -393,7 +393,7 @@ const ENTITY: Record<EntityType, [IconName, string]> = {
     file: ['file', 'Datei'],
     project: ['folder-kanban', 'Projekt'],
     contact: ['user', 'Kontakt'],
-    note: ['notebook', 'Notiz'],
+    doc: ['notebook', 'Doc'],
     action: ['command', 'Aktion'],
     view: ['layers', 'Ansicht'],
     tag: ['tag', 'Label'],

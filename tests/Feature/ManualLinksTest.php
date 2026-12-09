@@ -99,4 +99,15 @@ class ManualLinksTest extends TestCase
                 ->where('openTask.links.0.kinds', ['related'])
                 ->where('openTask.links.0.link_ids', [$link->id]));
     }
+
+    public function test_a_new_link_shows_up_on_both_sides(): void
+    {
+        $task = Task::factory()->create(['user_id' => $this->user->id]);
+        $other = Task::factory()->create(['user_id' => $this->user->id]);
+
+        $this->actingAs($this->user)->post('/links', $this->payload($task, $other));
+
+        $this->actingAs($this->user)->get("/tasks/all?open={$task->key}")->assertInertia(fn (Assert $page) => $page->where('openTask.links.0.id', $other->id));
+        $this->actingAs($this->user)->get("/tasks/all?open={$other->key}")->assertInertia(fn (Assert $page) => $page->where('openTask.links.0.id', $task->id));
+    }
 }

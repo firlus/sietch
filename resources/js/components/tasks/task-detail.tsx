@@ -7,9 +7,11 @@ import { copyText, dueEntries, priorityEntries, projectEntries, statusEntries, t
 import { completeTasks, createTask, taskUrl, updateTasks, type OpenTask } from '@/lib/tasks';
 import { setUi } from '@/lib/ui-store';
 import { useAutosave } from '@/lib/use-autosave';
-import type { MentionMap, Project, Tag, Task } from '@/types';
+import type { EntityRef, MentionMap, Project, Tag, Task } from '@/types';
 import { PropertyList, PropertyPill } from '@/ui/data';
 import { MarkdownEditor } from '@/ui/markdown-editor';
+import { LinkedEntities } from '@/components/linked-entities';
+import { TYPE_LABELS } from '@/lib/link-actions';
 import { MarkdownView } from '@/ui/markdown-view';
 import { DropdownMenu, type MenuEntry } from '@/ui/menu';
 import { Dialog } from '@/ui/overlays';
@@ -82,6 +84,13 @@ function describeActivity(activity: OpenTask['activities'][number]): ReactNode {
             return 'hat die Aufgabe in den Papierkorb gelegt';
         case 'restored':
             return 'hat die Aufgabe wiederhergestellt';
+        case 'linked':
+        case 'unlinked': {
+            const target = activity.changes?.target?.to as { type?: EntityRef['type']; title?: string } | undefined;
+            const label = target?.type ? TYPE_LABELS[target.type] : 'Eintrag';
+
+            return activity.event === 'linked' ? <>hat {label} „{target?.title}“ verknüpft</> : <>hat die Verknüpfung zu „{target?.title}“ entfernt</>;
+        }
     }
     const changes = Object.entries(activity.changes ?? {});
     if (changes.length === 0) {
@@ -405,7 +414,7 @@ export function TaskDetail({ open, projects, tags, onClose }: { open: OpenTask; 
                         value: (
                             <DropdownMenu
                                 items={tagEntries([task], tags, projects)}
-                                trigger={<PropertyPill icon={taskTags.length ? undefined : 'tag'} lead={taskTags.length ? <span className="sx-tag-dots">{taskTags.map((tag) => <LabelDot key={tag.id} color={tag.color} size={6} />)}</span> : undefined} label={taskTags.map((tag) => tag.name).join(', ') || undefined} placeholder="Label hinzufügen" shortcut="L" />}
+                                trigger={<PropertyPill icon={taskTags.length ? undefined : 'tag'} lead={taskTags.length ? <span className="sx-tag-dots">{taskTags.map((tag) => <LabelDot key={tag.id} color={tag.color} size={6} />)}</span> : undefined} label={taskTags.map((tag) => tag.name).join(', ') || undefined} placeholder="Label hinzufügen" shortcut="shift+L" />}
                             />
                         ),
                     },
@@ -416,6 +425,7 @@ export function TaskDetail({ open, projects, tags, onClose }: { open: OpenTask; 
                 <Description task={task} mentions={open.mentions} />
             </div>
             <Subtasks open={open} />
+            <LinkedEntities links={open.links} />
             <Timeline open={open} />
             <RecurrenceDialog task={task} open={recurrenceDialog} onClose={() => setRecurrenceDialog(false)} />
         </div>
