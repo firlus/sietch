@@ -6,7 +6,6 @@ use App\Actions\Links\SyncMentions;
 use App\Actions\Tags\SyncTags;
 use App\Enums\TaskStatus;
 use App\Models\Task;
-use App\Models\User;
 use App\Support\Actor;
 use App\Support\LiveUpdates;
 use App\Support\Mentions;
@@ -43,11 +42,8 @@ class CreateTask
         $data['canceled_at'] = $status === TaskStatus::Canceled ? now() : null;
 
         $task = DB::transaction(function () use ($actor, $data, $tagIds) {
-            User::query()->whereKey($actor->user->id)->lockForUpdate()->first();
-
             $task = new Task($data);
             $task->user()->associate($actor->user);
-            $task->number = (int) Task::withTrashed()->where('user_id', $actor->user->id)->max('number') + 1;
             $task->position = $data['position'] ?? $this->nextPosition($actor->user->id);
             $task->save();
 

@@ -11,10 +11,10 @@ use App\Models\Concerns\HasComments;
 use App\Models\Concerns\HasLinks;
 use App\Models\Concerns\HasTags;
 use App\Models\Contracts\Linkable;
+use App\Support\ProjectPaths;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,11 +22,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property string $id
  * @property int $user_id
- * @property int $number
  * @property string|null $parent_id
  * @property string $title
  * @property string|null $description
@@ -41,7 +41,6 @@ use Illuminate\Support\Carbon;
  * @property float $position
  * @property Carbon|null $completed_at
  * @property Carbon|null $canceled_at
- * @property-read string $key
  */
 #[Fillable([
     'project_id', 'parent_id', 'title', 'description', 'status', 'priority', 'due_date', 'due_time', 'start_date',
@@ -51,8 +50,6 @@ class Task extends Model implements Linkable
 {
     /** @use HasFactory<TaskFactory> */
     use BelongsToProject, HasActivity, HasComments, HasFactory, HasLinks, HasTags, HasUlids, SoftDeletes;
-
-    public const KEY_PREFIX = 'TSK';
 
     /**
      * Mirrors the column defaults, so new models are complete before a refresh.
@@ -107,31 +104,43 @@ class Task extends Model implements Linkable
     }
 
     /**
-     * Resolve a task by ULID, "TSK-142", "#142" or "142".
+     * Match a task by its ULID. Tasks have no other short ID.
      *
      * @param  Builder<Task>  $query
      */
     public function scopeWhereReference(Builder $query, string $reference): void
     {
-        $reference = trim($reference);
-
-        if (preg_match('/^(?:'.self::KEY_PREFIX.'-|#)?(\d+)$/i', $reference, $matches)) {
-            $query->where('number', (int) $matches[1]);
-
-            return;
-        }
-
-        $query->whereKey($reference);
+        $query->whereKey(strtolower(trim($reference)));
     }
 
     /**
-     * The short readable ID, e.g. "TSK-142".
+     * Resolve a task of the user by ULID or exact title (case-insensitive).
+     * Unknown references and ambiguous titles fail with a readable message;
+     * ambiguous titles list the candidates with ID and project path.
      *
-     * @return Attribute<string, never>
+     * @throws ValidationException
      */
-    protected function key(): Attribute
+    public static function resolve(User $user, string $reference, bool $withTrashed = false): self
     {
-        return Attribute::get(fn () => self::KEY_PREFIX.'-'.$this->number);
+        $reference = trim($reference);
+        $query = fn () => self::query()->when($withTrashed, fn (Builder $inner) => $inner->withTrashed())->ownedBy($user);
+
+        $task = $query()->whereReference($reference)->first();
+        if ($task !== null) {
+            return $task;
+        }
+
+        $matches = $reference === '' ? collect() : $query()->whereRaw('lower(title) = ?', [mb_strtolower($reference)])->limit(5)->get();
+        if ($matches->count() === 1) {
+            return $matches->first();
+        }
+        if ($matches->count() > 1) {
+            $candidates = $matches->map(fn (self $task) => $task->id.' ('.$task->linkSubtitle().')')->implode(', ');
+
+            throw ValidationException::withMessages(['task' => "Mehrere Aufgaben heißen „{$reference}“: {$candidates}. Nutze die ULID."]);
+        }
+
+        throw ValidationException::withMessages(['task' => "Keine Aufgabe „{$reference}“ gefunden. Nutze die ULID oder den exakten Titel; tasks_list zeigt IDs."]);
     }
 
     public function isRecurring(): bool
@@ -151,12 +160,12 @@ class Task extends Model implements Linkable
 
     public function linkSubtitle(): ?string
     {
-        return $this->key;
+        return $this->project_id ? ProjectPaths::path($this->user_id, $this->project_id) : 'Eingang';
     }
 
     public function linkUrl(): string
     {
-        return '/tasks/all?open='.$this->key;
+        return '/tasks/all?open='.$this->id;
     }
 
     public function linkIcon(): string

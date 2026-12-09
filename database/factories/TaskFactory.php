@@ -21,7 +21,6 @@ class TaskFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'number' => fake()->unique()->numberBetween(1000, 9_999_999),
             'title' => fake()->sentence(4),
             'description' => null,
             'status' => TaskStatus::Todo,

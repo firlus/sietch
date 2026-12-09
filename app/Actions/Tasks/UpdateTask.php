@@ -196,7 +196,7 @@ class UpdateTask
             $changes[$field] = match ($field) {
                 'description' => ['from' => null, 'to' => null],
                 'project_id' => ['from' => $this->projectName($before[$field]), 'to' => $this->projectName($after[$field])],
-                'parent_id' => ['from' => $this->taskKey($before[$field]), 'to' => $this->taskKey($after[$field])],
+                'parent_id' => ['from' => $this->taskTitle($before[$field]), 'to' => $this->taskTitle($after[$field])],
                 default => ['from' => $before[$field], 'to' => $after[$field]],
             };
         }
@@ -209,11 +209,9 @@ class UpdateTask
         return $projectId ? Project::withTrashed()->whereKey($projectId)->value('name') : null;
     }
 
-    private function taskKey(?string $taskId): ?string
+    private function taskTitle(?string $taskId): ?string
     {
-        $number = $taskId ? Task::withTrashed()->whereKey($taskId)->value('number') : null;
-
-        return $number ? Task::KEY_PREFIX.'-'.$number : null;
+        return $taskId ? Task::withTrashed()->whereKey($taskId)->value('title') : null;
     }
 
     /**
