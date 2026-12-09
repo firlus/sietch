@@ -7,8 +7,9 @@
 <p align="center"><a href="https://github.com/firlus/sietch/actions/workflows/ci.yml"><img src="https://github.com/firlus/sietch/actions/workflows/ci.yml/badge.svg" alt="ci"></a></p>
 
 - **Projekte als Rückgrat.** Projekte lassen sich beliebig tief verschachteln. Was in einem Unterprojekt liegt, zählt automatisch auch zu allen übergeordneten Projekten. Emoji und Farbe pro Projekt.
+- **Ein Eingang für alles.** Was noch keinem Projekt gehört, landet im Eingang (`G I`): Aufgaben, Docs und Ordner zusammen, mit `M` schnell in ein Projekt verschoben. Aufgaben und Docs haben zusätzlich ihren eigenen Eingang.
 - **Aufgaben wie in Linear oder Todoist.** Status, Priorität, Fälligkeit mit Uhrzeit, Dauer, Wiederholung, Unteraufgaben, Labels, Markdown-Beschreibung, Kommentare und ein vollständiger Verlauf. Als Liste oder Board, global (Eingang, Heute, Demnächst, Alle) oder pro Projekt.
-- **Docs wie in Obsidian.** Markdown-Dokumente mit Live-Vorschau: Formatierung erscheint beim Schreiben, die Syntax nur auf der Zeile mit dem Cursor. Ordner beliebig tief, Labels, Kommentare, Drag and Drop. Pro Projekt einschaltbar: die Docs der Unterprojekte erscheinen als Projektordner.
+- **Docs wie in Obsidian.** Markdown-Dokumente mit Live-Vorschau: Formatierung erscheint beim Schreiben, die Syntax nur auf der Zeile mit dem Cursor. Ordner beliebig tief, Labels, Kommentare, Drag and Drop. Die Docs-Seite zeigt alle Projekte mit Unterprojekten, Ordnern und Docs als einen Baum, der gewählte Doc steht bearbeitbar daneben; im Projekt erscheinen die Docs der Unterprojekte als Projektordner.
 - **Alles hängt zusammen.** `[[` oder `@` in Beschreibungen, Kommentaren und Docs erwähnt Aufgaben, Docs und Projekte. Jede Erwähnung verknüpft beide Seiten; „Verknüpft“ zeigt sie, `L` verknüpft ohne Text.
 - **Papierkorb.** Gelöschte Aufgaben, Docs und Ordner liegen 30 Tage im Papierkorb (`G X`) und lassen sich wiederherstellen.
 - **Tastatur zuerst.** `⌘K` findet alles, Einzeltasten-Kürzel für jede häufige Aktion, Rechtsklick-Menüs überall, Rückgängig mit `⌘Z`.
@@ -82,7 +83,7 @@ claude mcp add --transport http --scope user sietch https://sietch.example.org/m
 
 Dann in Claude Code `/mcp` aufrufen, „sietch“ wählen und im Browser „Erlauben“ klicken. Verbundene Clients lassen sich dort jederzeit trennen.
 
-Danach reicht ein Satz, zum Beispiel: „Lege im Projekt Steuer 2026 einen Doc ‚Belege‘ mit einer Checkliste an und verknüpfe ihn mit TSK-12.“ Agenten schreiben Erwähnungen als `[[TSK-12]]` oder `[[doc:Titel]]`; Sietch macht daraus Verknüpfungen.
+Danach reicht ein Satz, zum Beispiel: „Lege im Projekt Steuer 2026 einen Doc ‚Belege‘ mit einer Checkliste an und verknüpfe ihn mit der Aufgabe ‚Belege sammeln‘.“ Agenten schreiben Erwähnungen als `[[task:Titel]]`, `[[doc:Titel]]` oder `[[project:Name]]`; Sietch macht daraus Verknüpfungen. Aufgaben haben keine Nummern, sie werden über ihre ID oder ihren exakten Titel gefunden.
 
 ### Updates
 
