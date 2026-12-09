@@ -67,7 +67,7 @@ trait HasLinks
             }
             $grouped[$key] ??= ['ref' => $other, 'kinds' => [], 'link_ids' => []];
             $grouped[$key]['kinds'][$link->kind->value] = true;
-            if ($link->kind === LinkKind::Related) {
+            if ($link->kind !== LinkKind::Mention) {
                 $grouped[$key]['link_ids'][] = $link->id;
             }
         }

@@ -279,6 +279,7 @@ abstract class SietchTool extends Tool
                 'task' => $this->findTask($user, $matches[2]),
                 'doc' => $this->findDoc($user, $matches[2]),
                 'project' => $this->findProject($user, $matches[2]),
+                'mail' => $this->findMail($user, $matches[2]),
             };
         }
         foreach (['doc' => fn () => $this->findDoc($user, $reference), 'project' => fn () => $this->findProject($user, $reference), 'task' => fn () => $this->findTask($user, $reference)] as $resolve) {

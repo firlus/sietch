@@ -9,4 +9,7 @@ enum LinkKind: string
 
     /** Created by hand ("Verknüpfen mit …"); removed by hand. */
     case Related = 'related';
+
+    /** A task created from a mail (source = task, target = mail); removed by hand like related. */
+    case CreatedFrom = 'created_from';
 }

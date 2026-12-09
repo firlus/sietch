@@ -32,7 +32,11 @@ export function LinkedEntities({ links }: { links: LinkedEntity[] }) {
                                 <Icon name={(entity.trashed ? 'trash-2' : entity.icon) as IconName} size={14} />
                                 <span className="sx-linked-title">{entity.title}</span>
                                 {entity.subtitle && <span className="sx-linked-sub">{entity.subtitle}</span>}
-                                {entity.kinds.includes('related') ? null : <Icon name="message-square" size={12} className="sx-linked-kind" label="Erwähnung" />}
+                                {entity.kinds.includes('created_from') ? (
+                                    <span className="sx-linked-sub">{entity.type === 'mail' ? 'aus Mail erstellt' : 'Aufgabe daraus'}</span>
+                                ) : entity.kinds.includes('related') ? null : (
+                                    <Icon name="message-square" size={12} className="sx-linked-kind" label="Erwähnung" />
+                                )}
                             </button>
                         </ContextMenu>
                     ))}

@@ -32,7 +32,7 @@ class DeleteLinkTool extends SietchTool
                 ->orWhere(fn ($inner) => $inner->where('source_type', $to->getMorphClass())->where('source_id', $to->getKey())->where('target_type', $from->getMorphClass())->where('target_id', $from->getKey())))
             ->get();
 
-        $related = $links->where('kind', LinkKind::Related);
+        $related = $links->where('kind', '!=', LinkKind::Mention);
         if ($related->isEmpty()) {
             throw ValidationException::withMessages(['link' => $links->isEmpty()
                 ? 'Diese beiden Entitäten sind nicht verknüpft.'
@@ -46,7 +46,7 @@ class DeleteLinkTool extends SietchTool
 
     public function schema(JsonSchema $schema): array
     {
-        $format = 'task:ULID, doc:ULID, project:ULID, or an exact doc title, project name or task title.';
+        $format = 'task:ULID, doc:ULID, mail:ULID, project:ULID, or an exact doc title, project name or task title.';
 
         return [
             'from' => $schema->string()->description($format)->required(),

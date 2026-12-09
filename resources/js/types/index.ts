@@ -80,7 +80,7 @@ export type EntityRef = {
 };
 
 /** An entity connected to the open one; link_ids are the removable manual links. */
-export type LinkedEntity = EntityRef & { kinds: Array<'mention' | 'related'>; link_ids: string[] };
+export type LinkedEntity = EntityRef & { kinds: Array<'mention' | 'related' | 'created_from'>; link_ids: string[] };
 
 /** Resolved mention tokens, keyed by "type:id". */
 export type MentionMap = Record<string, EntityRef>;

@@ -30,7 +30,7 @@ class CreateLinkTool extends SietchTool
 
     public function schema(JsonSchema $schema): array
     {
-        $format = 'task:ULID, doc:ULID, project:ULID, or an exact doc title, project name or task title.';
+        $format = 'task:ULID, doc:ULID, mail:ULID, project:ULID, or an exact doc title, project name or task title.';
 
         return [
             'from' => $schema->string()->description($format)->required(),

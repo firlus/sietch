@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('links_list')]
-#[Description('All entities linked with one entity, in both directions. kinds: "mention" (from a [[…]] mention in text) and/or "related" (linked by hand).')]
+#[Description('All entities linked with one entity, in both directions. kinds: "mention" (from a [[…]] mention in text) "related" (linked by hand) and/or "created_from" (task created from a mail).')]
 #[IsReadOnly]
 class ListLinks extends SietchTool
 {
@@ -30,7 +30,7 @@ class ListLinks extends SietchTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'entity' => $schema->string()->description('task:ULID, doc:ULID, project:ULID, or an exact doc title, project name or task title.')->required(),
+            'entity' => $schema->string()->description('task:ULID, doc:ULID, mail:ULID, project:ULID, or an exact doc title, project name or task title.')->required(),
         ];
     }
 }
