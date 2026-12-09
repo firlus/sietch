@@ -21,7 +21,7 @@ function RecentDocs({ recent, onOpen }: { recent: Doc[]; onOpen: (doc: Doc) => v
     const { projects = [], tags = [] } = usePage().props;
 
     if (recent.length === 0) {
-        return <EmptyState icon="notebook" title="Noch keine Docs" description="Docs sind Markdown-Dokumente mit Live-Vorschau. [[ verknüpft sie mit Aufgaben und Projekten." action="Neuer Doc" shortcut="C" onAction={() => createDoc()} />;
+        return <EmptyState icon="notebook" title="Noch keine Docs" description="Docs sind Markdown-Dokumente mit Live-Vorschau. [[ verknüpft sie mit Aufgaben und Projekten." action="Neues Doc" shortcut="C" onAction={() => createDoc()} />;
     }
 
     return (

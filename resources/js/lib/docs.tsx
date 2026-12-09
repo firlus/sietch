@@ -159,7 +159,7 @@ type FolderMenuContext = { projects: Project[] };
 export function folderMenu(folder: DocFolder, context: FolderMenuContext): MenuEntry[] {
     return [
         { type: 'label', label: folder.name },
-        { label: 'Neuer Doc', icon: 'plus', shortcut: 'C', onSelect: () => createDoc({ folder_id: folder.id }) },
+        { label: 'Neues Doc', icon: 'plus', shortcut: 'C', onSelect: () => createDoc({ folder_id: folder.id }) },
         { label: 'Neuer Ordner', icon: 'folder-plus', onSelect: () => createFolder({ parent_id: folder.id }) },
         { type: 'separator' },
         { label: 'Umbenennen', icon: 'pencil', shortcut: 'F2', onSelect: () => renameFolder(folder) },

@@ -166,7 +166,7 @@ export function DocWorkspace({ title, tree, rootProjectId, openDoc, docHref, cru
                     <>
                         <IconButton icon="folder-plus" label="Neuer Ordner" size="sm" onClick={newFolder} />
                         <Button size="sm" variant="primary" icon="plus" shortcut="C" onClick={() => newDoc()}>
-                            Neuer Doc
+                            Neues Doc
                         </Button>
                     </>
                 }
@@ -176,7 +176,7 @@ export function DocWorkspace({ title, tree, rootProjectId, openDoc, docHref, cru
                 <nav className="sx-docs-tree-col" aria-label={treeLabel}>
                     <ContextMenu
                         items={() => [
-                            { label: 'Neuer Doc', icon: 'plus', shortcut: 'C', onSelect: () => newDoc(null) },
+                            { label: 'Neues Doc', icon: 'plus', shortcut: 'C', onSelect: () => newDoc(null) },
                             { label: 'Neuer Ordner', icon: 'folder-plus', onSelect: () => createFolder({ project_id: rootProject }) },
                         ]}
                     >
@@ -206,7 +206,7 @@ export function DocWorkspace({ title, tree, rootProjectId, openDoc, docHref, cru
                             <DocBody key={openDoc.doc.id} data={openDoc} reload={RELOAD} />
                         </article>
                     ) : (
-                        (empty ?? <EmptyState icon="notebook" title="Wähle einen Doc" description="Oder lege mit C einen neuen an. Docs in Ordnern ziehst du per Drag and Drop um." action="Neuer Doc" shortcut="C" onAction={() => newDoc()} />)
+                        (empty ?? <EmptyState icon="notebook" title="Wähle ein Doc" description="Oder lege mit C ein neues an. Docs in Ordnern ziehst du per Drag and Drop um." action="Neues Doc" shortcut="C" onAction={() => newDoc()} />)
                     )}
                 </section>
             </div>

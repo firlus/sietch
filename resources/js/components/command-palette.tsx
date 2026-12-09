@@ -336,7 +336,7 @@ export function CommandPalette() {
                                             Nichts gefunden für „{query.trim()}“. <span className="sx-muted">Mit</span> <Kbd keys="mod+enter" size="sm" /> <span className="sx-muted">als neue Aufgabe anlegen.</span>
                                         </>
                                     ) : (
-                                        <span className="sx-muted">{linkFrom ? 'Tippe, um eine Aufgabe, einen Doc oder ein Projekt zu finden.' : 'Tippe, um Aufgaben, Docs, Projekte und Befehle zu finden.'}</span>
+                                        <span className="sx-muted">{linkFrom ? 'Tippe, um eine Aufgabe, ein Doc oder ein Projekt zu finden.' : 'Tippe, um Aufgaben, Docs, Projekte und Befehle zu finden.'}</span>
                                     )}
                                 </div>
                             )}

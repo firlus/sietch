@@ -28,7 +28,7 @@ export function newEntityActions({ projectId, inDocs }: NewEntityContext): NewEn
 
     return [
         { id: 'new-task', label: 'Aufgabe', command: 'Neue Aufgabe', icon: 'circle-check', shortcut: inDocs ? undefined : 'C', keywords: 'erstellen anlegen task', run: () => setUi({ newTask: { defaults: inProject } }) },
-        { id: 'new-doc', label: 'Doc', command: 'Neuer Doc', icon: 'notebook', shortcut: inDocs ? 'C' : undefined, keywords: 'dokument notiz erstellen anlegen', run: () => createDoc(inProject) },
+        { id: 'new-doc', label: 'Doc', command: 'Neues Doc', icon: 'notebook', shortcut: inDocs ? 'C' : undefined, keywords: 'dokument notiz erstellen anlegen', run: () => createDoc(inProject) },
         ...(inDocs ? [{ id: 'new-folder', label: 'Ordner', command: 'Neuer Ordner', icon: 'folder-plus' as IconName, keywords: 'docs ordner erstellen anlegen', run: () => createFolder({ project_id: projectId }) }] : []),
         { id: 'new-project', label: 'Projekt', command: 'Neues Projekt', icon: 'folder-kanban', keywords: 'erstellen anlegen', run: () => setUi({ projectDialog: {} }) },
     ];

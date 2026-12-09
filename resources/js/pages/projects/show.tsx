@@ -136,7 +136,7 @@ export default function ProjectShow({ project, breadcrumbs, overview, openTask }
                     <div className="sx-project-empty">
                         <EmptyState icon="folder-kanban" title="Dieses Projekt ist noch leer" description="Aufgaben und Docs in Unterprojekten zählen hier mit." action="Neue Aufgabe" shortcut="C" onAction={newTask} />
                         <Button size="sm" variant="ghost" icon="notebook" onClick={() => createDoc({ project_id: project.id })}>
-                            Neuer Doc
+                            Neues Doc
                         </Button>
                     </div>
                 ) : (

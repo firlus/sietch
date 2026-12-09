@@ -62,7 +62,7 @@ function describeValue(field: string, value: unknown): string {
 
 /** One history line; `noun` names the subject (task or doc). */
 export function describeActivity(activity: Activity, noun: 'task' | 'doc' = 'task'): ReactNode {
-    const subject = noun === 'doc' ? 'den Doc' : 'die Aufgabe';
+    const subject = noun === 'doc' ? 'das Doc' : 'die Aufgabe';
     switch (activity.event) {
         case 'created':
             return `hat ${subject} angelegt`;
