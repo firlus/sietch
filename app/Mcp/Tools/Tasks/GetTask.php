@@ -14,18 +14,20 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('tasks_get')]
-#[Description('Get one task with its description, subtasks, comments and change history.')]
+#[Description('Get one task with its description, subtasks, linked entities, comments and change history.')]
 #[IsReadOnly]
 class GetTask extends SietchTool
 {
     public function handle(Request $request): Response
     {
-        $task = $this->findTask($this->user($request), $request->get('task'));
+        $user = $this->user($request);
+        $task = $this->findTask($user, $request->get('task'));
         $task->load(['comments', 'activities']);
 
         return $this->json([
             ...$this->presentTask($task),
             'subtasks' => Task::query()->where('parent_id', $task->id)->orderBy('position')->get()->map(fn (Task $subtask) => $this->presentTask($subtask))->all(),
+            'links' => $task->linkedEntities($user),
             'comments' => CommentResource::collection($task->comments)->resolve(),
             'history' => ActivityResource::collection($task->activities)->resolve(),
         ]);

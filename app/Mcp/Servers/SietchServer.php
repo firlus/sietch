@@ -3,6 +3,20 @@
 namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\Account\WhoAmI;
+use App\Mcp\Tools\Docs\AddDocComment;
+use App\Mcp\Tools\Docs\CreateDocTool;
+use App\Mcp\Tools\Docs\DeleteDocTool;
+use App\Mcp\Tools\Docs\GetDoc;
+use App\Mcp\Tools\Docs\ListDocs;
+use App\Mcp\Tools\Docs\RestoreDocTool;
+use App\Mcp\Tools\Docs\UpdateDocTool;
+use App\Mcp\Tools\Folders\CreateFolderTool;
+use App\Mcp\Tools\Folders\DeleteFolderTool;
+use App\Mcp\Tools\Folders\ListFolders;
+use App\Mcp\Tools\Folders\UpdateFolderTool;
+use App\Mcp\Tools\Links\CreateLinkTool;
+use App\Mcp\Tools\Links\DeleteLinkTool;
+use App\Mcp\Tools\Links\ListLinks;
 use App\Mcp\Tools\Projects\CreateProjectTool;
 use App\Mcp\Tools\Projects\DeleteProjectTool;
 use App\Mcp\Tools\Projects\ListProjects;
@@ -29,9 +43,9 @@ use Laravel\Mcp\Server\Attributes\Version;
  * The one MCP server of Sietch. Every entity type adds its tools here.
  */
 #[Name('Sietch')]
-#[Version('0.1.0')]
+#[Version('0.4.0')]
 #[Instructions(<<<'MARKDOWN'
-    Sietch is the user's self-hosted organizer (tasks now; mail, calendar, notes, contacts and documents later).
+    Sietch is the user's self-hosted organizer (tasks and docs now; mail, calendar, contacts and files later).
 
     Model:
     - Projects nest without limit. Every entity sits in at most one project and also counts towards all ancestor projects, so filtering a parent project includes its subprojects.
@@ -39,6 +53,12 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Tasks without a project are in the inbox.
     - Labels are global or belong to a project; project labels only fit tasks inside that project's subtree.
     - Recurring tasks move to their next date when completed.
+    - Docs are markdown documents with a title, labels and comments. Like tasks they sit in at most one project (otherwise the inbox). Folders nest without limit; a doc in a folder always has the folder's project. Use folders_list to see a project's tree and docs_update with append to add to a long doc.
+    - Deleting tasks, docs or folders moves them to the trash for 30 days.
+
+    Mentions and links:
+    - In task descriptions, comments and doc bodies, mention entities as [[task:ULID]], [[doc:ULID]] or [[project:ULID]] (optionally [[doc:ULID|label]]). Shorthands [[TSK-12]], [[doc:Exact title]] and [[project:Name]] are resolved on save.
+    - Every mention links the two entities; links_list shows all connections of an entity in both directions. links_create links entities without a mention.
 
     Working style:
     - Call whoami first to know today's date and time zone before setting dates.
@@ -66,6 +86,20 @@ class SietchServer extends Server
         DeleteTaskTool::class,
         RestoreTaskTool::class,
         AddTaskComment::class,
+        ListDocs::class,
+        GetDoc::class,
+        CreateDocTool::class,
+        UpdateDocTool::class,
+        DeleteDocTool::class,
+        RestoreDocTool::class,
+        AddDocComment::class,
+        ListFolders::class,
+        CreateFolderTool::class,
+        UpdateFolderTool::class,
+        DeleteFolderTool::class,
+        ListLinks::class,
+        CreateLinkTool::class,
+        DeleteLinkTool::class,
     ];
 
     protected array $resources = [];
