@@ -265,3 +265,16 @@ export function taskUrl(key: string): string {
 
     return url.toString();
 }
+
+/** Opens a task in the current list view's detail panel, or in "Alle Aufgaben". */
+export function openTaskPanel(key: string): void {
+    const url = new URL(window.location.href);
+    const isTaskView = url.pathname.startsWith('/tasks') || url.pathname.startsWith('/projects/');
+    if (!isTaskView) {
+        router.visit(`/tasks/all?open=${key}`);
+
+        return;
+    }
+    url.searchParams.set('open', key);
+    router.visit(url.pathname + url.search, { preserveState: true, preserveScroll: true, only: ['openTask'] });
+}

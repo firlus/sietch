@@ -1,3 +1,5 @@
+import { copyText } from '@/lib/clipboard';
+import { startLinking } from '@/lib/link-actions';
 import { router } from '@inertiajs/react';
 import { LABEL_COLORS, PRIORITIES, TASK_STATUSES, type Project, type Tag, type Task } from '@/types';
 import type { MenuEntry } from '@/ui/menu';
@@ -111,14 +113,7 @@ export function lineageOf(projectId: string | null, projects: Project[]): string
     return lineage;
 }
 
-export async function copyText(text: string, title: string): Promise<void> {
-    try {
-        await navigator.clipboard.writeText(text);
-        toast({ title, icon: 'link' });
-    } catch {
-        toast({ tone: 'danger', title: 'Kopieren nicht möglich', description: 'Der Browser hat den Zugriff auf die Zwischenablage verweigert.' });
-    }
-}
+export { copyText };
 
 /**
  * The full context menu for one or more tasks, in the order the design
@@ -136,9 +131,10 @@ export function taskMenu(tasks: Task[], context: { projects: Project[]; tags: Ta
         { label: 'Priorität', lead: <PriorityIcon priority={single?.priority ?? 'high'} />, shortcut: 'P', items: priorityEntries(tasks) },
         { label: 'Fälligkeit', icon: 'calendar-days', shortcut: 'D', items: dueEntries(tasks) },
         { label: 'Projekt', icon: 'folder-kanban', shortcut: 'M', items: projectEntries(tasks, context.projects) },
-        { label: 'Labels', icon: 'tag', shortcut: 'L', items: tagEntries(tasks, context.tags, context.projects) },
+        { label: 'Labels', icon: 'tag', shortcut: 'shift+L', items: tagEntries(tasks, context.tags, context.projects) },
         { type: 'separator' },
         { label: allDone ? 'Wieder öffnen' : 'Als erledigt markieren', icon: 'circle-check', shortcut: 'E', onSelect: () => completeTasks(tasks) },
+        ...(single ? [{ label: 'Verknüpfen mit …', icon: 'link' as const, shortcut: 'L', onSelect: () => startLinking({ type: 'task', id: single.id, title: single.title }) }] : []),
         ...(single ? [{ label: 'Unteraufgabe hinzufügen', icon: 'corner-down-right' as const, onSelect: () => setUi({ newTask: { defaults: { parent_id: single.id, project_id: single.project_id } } }) }] : []),
         { type: 'separator' },
         ...(single

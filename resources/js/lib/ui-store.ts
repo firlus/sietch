@@ -1,12 +1,15 @@
 import { useSyncExternalStore } from 'react';
-import type { Project, Task } from '@/types';
+import type { EntityType, Project, Task } from '@/types';
+
+export type LinkSource = { type: EntityType; id: string; title: string };
 
 /**
  * State of the app-wide overlays, so any component (a context menu, a
  * shortcut, the palette) can open them.
  */
 export type UiState = {
-    palette: { open: boolean; query?: string };
+    /** linkFrom puts the palette in "Verknüpfen mit …" mode for that entity. */
+    palette: { open: boolean; query?: string; linkFrom?: LinkSource };
     shortcuts: boolean;
     datePicker: { tasks: Task[] } | null;
     projectDialog: { project?: Project; parentId?: string | null } | null;

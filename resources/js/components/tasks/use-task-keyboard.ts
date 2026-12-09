@@ -1,3 +1,4 @@
+import { startLinking } from '@/lib/link-actions';
 import { useShortcuts, type Shortcut } from '@/lib/shortcuts';
 import { copyText } from '@/lib/task-actions';
 import { completeTasks, deleteTasks, taskUrl, updateTasks } from '@/lib/tasks';
@@ -105,7 +106,13 @@ export function useTaskKeyboard(options: Options): void {
         { id: 'list-priority', keys: 'p', label: 'Priorität', group: 'Aufgabe', run: property('priority') },
         { id: 'list-due', keys: 'd', label: 'Fälligkeit', group: 'Aufgabe', run: property('due') },
         { id: 'list-project', keys: 'm', label: 'In Projekt verschieben', group: 'Aufgabe', run: property('project') },
-        { id: 'list-tags', keys: 'l', label: 'Labels', group: 'Aufgabe', run: property('tags') },
+        { id: 'list-link', keys: 'l', label: 'Verknüpfen mit …', group: 'Aufgabe', run: () => {
+            const [task] = targets();
+            if (task) {
+                startLinking({ type: 'task', id: task.id, title: task.title });
+            }
+        } },
+        { id: 'list-tags', keys: 'shift+l', label: 'Labels', group: 'Aufgabe', run: property('tags') },
         ...['1', '2', '3', '4', '0'].map((key) => ({
             id: `list-priority-${key}`,
             keys: key,
