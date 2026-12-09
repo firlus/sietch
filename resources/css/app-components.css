@@ -167,7 +167,6 @@
 .sx-editable { cursor: text; border-radius: var(--radius-sm); }
 .sx-detail-title.sx-editable:hover { background: var(--bg-hover); }
 .sx-title-input { width: 100%; resize: none; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-primary); font-family: inherit; padding: 0 var(--space-4); outline: none; }
-.sx-detail-editor { display: flex; flex-direction: column; gap: var(--space-8); }
 .sx-markdown { color: var(--text-primary); overflow-wrap: anywhere; position: relative; }
 .sx-markdown > :first-child { margin-top: 0; }
 .sx-markdown > :last-child { margin-bottom: 0; }
@@ -180,9 +179,6 @@
 .sx-markdown blockquote { margin: 0 0 var(--space-8); padding-left: var(--space-12); border-left: 2px solid var(--border-strong); color: var(--text-secondary); }
 .sx-markdown h1, .sx-markdown h2, .sx-markdown h3 { font-size: 15px; line-height: 22px; margin: var(--space-12) 0 var(--space-6); }
 .sx-markdown input[type='checkbox'] { accent-color: var(--accent); }
-.sx-edit-link { font-size: 12px; border: 0; background: none; padding: 0; margin-top: var(--space-4); }
-.sx-placeholder-btn { font: inherit; text-align: left; border: 0; background: none; color: var(--text-tertiary); padding: var(--space-4) 0; }
-.sx-placeholder-btn:hover { color: var(--text-secondary); }
 .sx-section-row { display: flex; justify-content: space-between; align-items: center; }
 .sx-subtask { display: flex; align-items: center; gap: var(--space-8); min-height: 28px; }
 .sx-subtask.is-done .sx-subtask-title { color: var(--text-tertiary); text-decoration: line-through; }

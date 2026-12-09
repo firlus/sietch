@@ -1,15 +1,16 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { formatDay, formatDue, formatDuration, formatTimestamp } from '@/lib/format';
 import { projectPath } from '@/lib/projects';
 import { useShortcuts } from '@/lib/shortcuts';
 import { copyText, dueEntries, priorityEntries, projectEntries, statusEntries, tagEntries, taskMenu } from '@/lib/task-actions';
 import { completeTasks, createTask, taskUrl, updateTasks, type OpenTask } from '@/lib/tasks';
 import { setUi } from '@/lib/ui-store';
-import type { Project, Tag, Task } from '@/types';
+import { useAutosave } from '@/lib/use-autosave';
+import type { MentionMap, Project, Tag, Task } from '@/types';
 import { PropertyList, PropertyPill } from '@/ui/data';
+import { MarkdownEditor } from '@/ui/markdown-editor';
+import { MarkdownView } from '@/ui/markdown-view';
 import { DropdownMenu, type MenuEntry } from '@/ui/menu';
 import { Dialog } from '@/ui/overlays';
 import { Avatar, Button, cx, Icon, IconButton, Input, LabelDot, PRIORITY_LABELS, PriorityIcon, STATUS_LABELS, StatusIcon } from '@/ui/primitives';
@@ -170,64 +171,44 @@ function EditableTitle({ task }: { task: Task }) {
     );
 }
 
-function Description({ task }: { task: Task }) {
-    const [editing, setEditing] = useState(false);
+function Description({ task, mentions }: { task: Task; mentions: MentionMap }) {
+    return <DescriptionEditor key={task.id} task={task} mentions={mentions} />;
+}
+
+/** Live-preview description; autosaves after a pause and when leaving the task. */
+function DescriptionEditor({ task, mentions }: { task: Task; mentions: MentionMap }) {
     const [value, setValue] = useState(task.description ?? '');
+    const latestTask = useRef(task);
+    latestTask.current = task;
+    const focused = useRef(false);
+    const { flush, reset } = useAutosave(value, (next) => updateTasks([latestTask.current], { description: next.trim() === '' ? null : next }, { silent: true }));
 
-    useEffect(() => setValue(task.description ?? ''), [task.description]);
-
-    const save = () => {
-        setEditing(false);
-        if ((value.trim() || null) !== (task.description ?? null)) {
-            updateTasks([task], { description: value.trim() || null }, { silent: true });
+    useEffect(() => {
+        const incoming = task.description ?? '';
+        if (!focused.current && incoming !== value) {
+            reset(incoming);
+            setValue(incoming);
         }
-    };
+        // Only react to changes from the server.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [task.description]);
 
-    if (editing) {
-        return (
-            <div className="sx-detail-editor">
-                <textarea
-                    className="sx-textarea reading"
-                    autoFocus
-                    rows={Math.max(6, value.split('\n').length + 1)}
-                    value={value}
-                    placeholder="Notizen, Links, Checklisten. Markdown wird unterstützt."
-                    onChange={(event) => setValue(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                            event.preventDefault();
-                            save();
-                        } else if (event.key === 'Escape') {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            setValue(task.description ?? '');
-                            setEditing(false);
-                        }
-                    }}
-                />
-                <div className="sx-form-actions">
-                    <Button size="sm" variant="primary" shortcut="mod+enter" onClick={save}>
-                        Speichern
-                    </Button>
-                    <Button size="sm" variant="ghost" shortcut="esc" onClick={() => setEditing(false)}>
-                        Abbrechen
-                    </Button>
-                </div>
-            </div>
-        );
-    }
-
-    return task.description ? (
-        <div className="sx-markdown reading sx-editable" onDoubleClick={() => setEditing(true)}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{task.description}</ReactMarkdown>
-            <button type="button" className="sx-link sx-edit-link" onClick={() => setEditing(true)}>
-                Bearbeiten
-            </button>
-        </div>
-    ) : (
-        <button type="button" className="sx-placeholder-btn" onClick={() => setEditing(true)}>
-            Beschreibung hinzufügen…
-        </button>
+    return (
+        <MarkdownEditor
+            variant="inline"
+            value={value}
+            mentions={mentions}
+            placeholder="Beschreibung hinzufügen… [[ verknüpft Aufgaben und Docs"
+            ariaLabel="Beschreibung"
+            onChange={setValue}
+            onFocus={() => {
+                focused.current = true;
+            }}
+            onBlur={() => {
+                focused.current = false;
+                flush();
+            }}
+        />
     );
 }
 
@@ -303,16 +284,25 @@ function Subtasks({ open }: { open: OpenTask }) {
 
 function Timeline({ open }: { open: OpenTask }) {
     const [body, setBody] = useState('');
+    const [composerKey, setComposerKey] = useState(0);
     const entries = [
         ...open.comments.map((comment) => ({ kind: 'comment' as const, at: comment.created_at, comment })),
         ...open.activities.map((activity) => ({ kind: 'activity' as const, at: activity.created_at, activity })),
     ].sort((a, b) => a.at.localeCompare(b.at));
 
-    const send = () => {
-        if (!body.trim()) {
+    const send = (text = body) => {
+        if (!text.trim()) {
             return;
         }
-        router.post(`/tasks/${open.task.id}/comments`, { body: body.trim() }, { preserveScroll: true, preserveState: true, only: ['openTask', 'tasks'], onSuccess: () => setBody('') });
+        router.post(`/tasks/${open.task.id}/comments`, { body: text.trim() }, {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['openTask', 'tasks'],
+            onSuccess: () => {
+                setBody('');
+                setComposerKey((key) => key + 1);
+            },
+        });
     };
 
     return (
@@ -328,9 +318,7 @@ function Timeline({ open }: { open: OpenTask }) {
                             </span>
                             <span className="sx-muted">{formatTimestamp(entry.comment.created_at)}</span>
                         </div>
-                        <div className="sx-markdown sx-comment-body">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{entry.comment.body}</ReactMarkdown>
-                        </div>
+                        <MarkdownView className="sx-comment-body" text={entry.comment.body} mentions={open.mentions} />
                     </div>
                 ) : (
                     <div key={entry.activity.id} className="sx-activity">
@@ -343,20 +331,17 @@ function Timeline({ open }: { open: OpenTask }) {
                 ),
             )}
             <div className="sx-composer">
-                <textarea
-                    className="sx-textarea"
-                    rows={2}
-                    placeholder="Kommentar schreiben…"
+                <MarkdownEditor
+                    key={composerKey}
+                    variant="compact"
                     value={body}
-                    onChange={(event) => setBody(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                            event.preventDefault();
-                            send();
-                        }
-                    }}
+                    mentions={open.mentions}
+                    placeholder="Kommentar schreiben… [[ erwähnt Aufgaben und Docs"
+                    ariaLabel="Kommentar"
+                    onChange={setBody}
+                    onSave={send}
                 />
-                <Button size="sm" variant="secondary" shortcut="mod+enter" onClick={send} disabled={!body.trim()}>
+                <Button size="sm" variant="secondary" shortcut="mod+enter" onClick={() => send()} disabled={!body.trim()}>
                     Senden
                 </Button>
             </div>
@@ -428,7 +413,7 @@ export function TaskDetail({ open, projects, tags, onClose }: { open: OpenTask; 
             />
             <div className="sx-detail-section">
                 <span className="micro sx-muted">BESCHREIBUNG</span>
-                <Description task={task} />
+                <Description task={task} mentions={open.mentions} />
             </div>
             <Subtasks open={open} />
             <Timeline open={open} />

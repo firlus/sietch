@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Doc;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,6 +50,20 @@ class TaskViewsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('tasks', 1)->where('tasks.0.id', $dueTomorrowInUtc->id));
 
         date_default_timezone_set('UTC');
+    }
+
+    public function test_the_open_task_resolves_mentions_from_description_and_comments(): void
+    {
+        $user = $this->workspaceUser();
+        $mentionedInDescription = Task::factory()->create(['user_id' => $user->id, 'title' => 'Vorher erledigen']);
+        $mentionedInComment = Doc::factory()->create(['user_id' => $user->id, 'title' => 'Protokoll']);
+        $task = Task::factory()->create(['user_id' => $user->id, 'description' => "[[task:{$mentionedInDescription->id}]]"]);
+        $task->comments()->create(['user_id' => $user->id, 'body' => "Siehe [[doc:{$mentionedInComment->id}]]", 'actor_type' => 'user', 'actor_name' => $user->name]);
+
+        $this->actingAs($user)->get("/tasks/all?open={$task->key}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where("openTask.mentions.task:{$mentionedInDescription->id}.title", 'Vorher erledigen')
+                ->where("openTask.mentions.doc:{$mentionedInComment->id}.title", 'Protokoll'));
     }
 
     public function test_filters_and_the_open_task_come_from_the_url(): void

@@ -21,6 +21,7 @@ type MarkdownEditorProps = {
     onChange: (value: string) => void;
     onSave?: (value: string) => void;
     onBlur?: (value: string) => void;
+    onFocus?: () => void;
     onEscape?: () => void;
     variant?: MarkdownEditorVariant;
     placeholder?: string;
@@ -38,13 +39,13 @@ type MarkdownEditorProps = {
  * stays plain markdown; saving (debounced, on blur) is up to the caller.
  */
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
-    { value, onChange, onSave, onBlur, onEscape, variant = 'inline', placeholder, autoFocus, mentions, mentionSearch = true, extensions = [], className, ariaLabel },
+    { value, onChange, onSave, onBlur, onFocus, onEscape, variant = 'inline', placeholder, autoFocus, mentions, mentionSearch = true, extensions = [], className, ariaLabel },
     ref,
 ) {
     const host = useRef<HTMLDivElement>(null);
     const view = useRef<EditorView | null>(null);
-    const callbacks = useRef({ onChange, onSave, onBlur, onEscape });
-    callbacks.current = { onChange, onSave, onBlur, onEscape };
+    const callbacks = useRef({ onChange, onSave, onBlur, onFocus, onEscape });
+    callbacks.current = { onChange, onSave, onBlur, onFocus, onEscape };
 
     useImperativeHandle(ref, () => ({
         focus: () => view.current?.focus(),
@@ -108,8 +109,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                         if (update.docChanged) {
                             callbacks.current.onChange(update.state.doc.toString());
                         }
-                        if (update.focusChanged && !update.view.hasFocus) {
-                            callbacks.current.onBlur?.(update.state.doc.toString());
+                        if (update.focusChanged) {
+                            if (update.view.hasFocus) {
+                                callbacks.current.onFocus?.();
+                            } else {
+                                callbacks.current.onBlur?.(update.state.doc.toString());
+                            }
                         }
                     }),
                 ],
