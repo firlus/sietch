@@ -33,14 +33,16 @@ class EntitiesTest extends TestCase
         $this->assertContains('project:'.$project->id, $results);
     }
 
-    public function test_search_resolves_task_keys(): void
+    public function test_task_subtitles_are_project_paths(): void
     {
         $user = $this->workspaceUser();
-        $task = Task::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id, 'name' => 'Haushalt']);
+        $inProject = Task::factory()->inProject($project)->create();
+        $inbox = Task::factory()->create(['user_id' => $user->id]);
 
-        $results = Entities::search($user, $task->key, ['task']);
-
-        $this->assertSame([$task->id], array_map(fn ($entity) => $entity->getKey(), $results));
+        $this->assertSame('Haushalt', $inProject->linkSubtitle());
+        $this->assertSame('Eingang', $inbox->linkSubtitle());
+        $this->assertSame('/tasks/all?open='.$inbox->id, $inbox->linkUrl());
     }
 
     public function test_find_many_uses_one_query_per_type(): void

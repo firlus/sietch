@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
  * - tags: list of tag IDs (a task must carry all of them)
  * - due: "overdue", "today" (today + overdue), "week", "upcoming" (next 14 days), "none", "any"
  * - due_before / due_after: Y-m-d (inclusive)
- * - search: text in title or description, or a task key like "TSK-12"
+ * - search: text in title or description
  * - parent: task ID (its subtasks); top_level: bool (only tasks without parent)
  * - sort: "position" (default), "due", "priority", "created", "updated"
  */
@@ -78,11 +78,7 @@ final class TaskFilters
 
         if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
-            if (preg_match('/^(?:'.Task::KEY_PREFIX.'-|#)(\d+)$/i', $search, $matches)) {
-                $query->where('number', (int) $matches[1]);
-            } else {
-                $query->where(fn (Builder $inner) => $inner->whereLike('title', "%{$search}%")->orWhereLike('description', "%{$search}%"));
-            }
+            $query->where(fn (Builder $inner) => $inner->whereLike('title', "%{$search}%")->orWhereLike('description', "%{$search}%"));
         }
 
         if (! empty($filters['parent'])) {

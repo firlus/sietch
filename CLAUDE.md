@@ -229,7 +229,7 @@ Sietch development is planned and tracked in Sietch itself, on https://sietch.fi
 - **Project:** every Sietch development task goes into **Persönliches › Hobbyprojekte › Sietch** (ID `01m9bqmpdfdh8rya6zydtym7a4`).
 - **Labels:** exactly one type label, global `feature` or `bugfix`, plus the milestone label of the target version: the project label `vX.Y.0` in the Sietch project (create it there when it does not exist yet, color blue). Backlog ideas get the type label only and status `backlog`.
 - **Priority:** `high` for blockers and bugs in production, `medium` by default, `low` for chores.
-- **Order:** create tasks in implementation order; each task's "Kontext" names the TSK keys it depends on.
+- **Order:** create tasks in implementation order; each task's "Kontext" names the titles of the tasks it depends on (tasks have no numbers; reference them by title or ULID).
 - **Content:** a task must be implementable by an agent that has only the repository and the task. Write the description in German with exactly these sections:
 
 ```
@@ -237,7 +237,7 @@ Sietch development is planned and tracked in Sietch itself, on https://sietch.fi
 One or two sentences: what exists afterwards, and why.
 
 ## Kontext
-- Where it fits in the milestone; dependencies (TSK keys) that must be done first.
+- Where it fits in the milestone; dependencies (task titles) that must be done first.
 - Existing code to reuse, with paths (patterns to copy, helpers, components).
 - Relevant design-system chapters (artifact `ffa18b9a-82b6-4f5d-aaa6-cb36bd721835`, `project/guide/…`).
 

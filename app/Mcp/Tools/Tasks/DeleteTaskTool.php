@@ -21,13 +21,13 @@ class DeleteTaskTool extends SietchTool
         $task = $this->findTask($this->user($request), $request->get('task'));
         $deleteTask->handle($this->actor($request), $task);
 
-        return $this->json(['deleted' => $task->key]);
+        return $this->json(['deleted' => $task->id, 'title' => $task->title]);
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'task' => $schema->string()->description('Task ULID or key like TSK-12.')->required(),
+            'task' => $schema->string()->description('Task ULID or exact title.')->required(),
         ];
     }
 }

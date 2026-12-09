@@ -41,7 +41,7 @@ class TaskController extends Controller
     {
         $task = $createTask->handle(Actor::user($request->user()), $request->all());
 
-        Inertia::flash('created', $task->key);
+        Inertia::flash('created', $task->id);
 
         return back();
     }

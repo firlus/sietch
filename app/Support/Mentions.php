@@ -9,7 +9,7 @@ use App\Models\User;
 
 /**
  * Mention tokens in markdown: [[task:ULID]], [[doc:ULID]], [[project:ULID]],
- * optionally with an alias ([[doc:ULID|Belege]]). Shorthands ([[TSK-12]],
+ * optionally with an alias ([[doc:ULID|Belege]]). Shorthands ([[task:Exact title]],
  * [[doc:Exact title]], [[project:Name]]) are resolved on save. Tokens inside
  * code are ignored.
  */
@@ -71,19 +71,8 @@ final class Mentions
      */
     private static function resolve(User $user, ?string $type, string $value): ?array
     {
-        if ($type !== null && preg_match(self::ULID, $value)) {
+        if ($type === null || preg_match(self::ULID, $value)) {
             return null;
-        }
-
-        if ($type === null || $type === 'task') {
-            if (preg_match('/^(?:'.Task::KEY_PREFIX.'-|#)(\d+)$/i', $value, $matches)) {
-                $id = Task::query()->ownedBy($user)->where('number', (int) $matches[1])->value('id');
-
-                return $id ? ['type' => 'task', 'id' => $id] : null;
-            }
-            if ($type === null) {
-                return null;
-            }
         }
 
         $ids = match ($type) {

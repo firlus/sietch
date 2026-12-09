@@ -16,7 +16,7 @@ trait DocFieldsSchema
     protected function docFields(JsonSchema $schema): array
     {
         return [
-            'body' => $schema->string()->description('Markdown. Mention entities with [[task:ULID]], [[doc:ULID]], [[project:ULID]] or the shorthands [[TSK-12]], [[doc:Exact title]], [[project:Name]]; mentions become links.'),
+            'body' => $schema->string()->description('Markdown. Mention entities with [[task:ULID]], [[doc:ULID]], [[project:ULID]] or the shorthands [[task:Exact title]], [[doc:Exact title]], [[project:Name]]; mentions become links.'),
             'project_id' => $schema->string()->description('Project ID or exact name; null for the inbox. Ignored when folder_id is set (a doc takes its folder\'s project).'),
             'folder_id' => $schema->string()->description('Folder ID or exact name; null for the project root.'),
             'tag_ids' => $schema->array()->items($schema->string())->description('Label IDs or names; replaces all labels.'),

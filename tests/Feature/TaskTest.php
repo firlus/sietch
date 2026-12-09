@@ -19,19 +19,14 @@ class TaskTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_tasks_get_sequential_keys_per_user(): void
+    public function test_tasks_are_created_without_a_number(): void
     {
         $user = $this->workspaceUser();
-        $create = app(CreateTask::class);
 
-        $first = $create->handle($this->actorFor($user), ['title' => 'Erste']);
-        $second = $create->handle($this->actorFor($user), ['title' => 'Zweite']);
-        $other = $create->handle($this->actorFor($this->workspaceUser()), ['title' => 'Fremd']);
+        $task = app(CreateTask::class)->handle($this->actorFor($user), ['title' => 'Erste']);
 
-        $this->assertSame('TSK-1', $first->key);
-        $this->assertSame('TSK-2', $second->key);
-        $this->assertSame('TSK-1', $other->key);
-        $this->assertSame('created', $first->activities()->sole()->event);
+        $this->assertArrayNotHasKey('number', $task->refresh()->getAttributes());
+        $this->assertSame('created', $task->activities()->sole()->event);
     }
 
     public function test_a_task_can_be_created_over_http_with_all_properties(): void
@@ -153,12 +148,15 @@ class TaskTest extends TestCase
         $this->assertSame('completed_occurrence', $task->activities()->latest('created_at')->first()->event);
     }
 
-    public function test_tasks_are_addressable_by_key_in_urls(): void
+    public function test_tasks_are_addressable_by_ulid_only(): void
     {
         $user = $this->workspaceUser();
         $task = Task::factory()->create(['user_id' => $user->id, 'title' => 'Alt']);
 
-        $this->actingAs($user)->patch("/tasks/{$task->key}", ['title' => 'Neu'])->assertRedirect();
+        $this->actingAs($user)->patch('/tasks/'.strtoupper($task->id), ['title' => 'Neu'])->assertRedirect();
+        $this->assertSame('Neu', $task->refresh()->title);
+
+        $this->actingAs($user)->patch('/tasks/TSK-1', ['title' => 'Anders'])->assertNotFound();
         $this->assertSame('Neu', $task->refresh()->title);
     }
 
@@ -189,7 +187,7 @@ class TaskTest extends TestCase
         $user = $this->workspaceUser();
         $task = Task::factory()->create(['user_id' => $user->id]);
 
-        $this->actingAs($user)->post("/tasks/{$task->key}/comments", ['body' => 'Erledigt bis **Freitag**'])->assertRedirect();
+        $this->actingAs($user)->post("/tasks/{$task->id}/comments", ['body' => 'Erledigt bis **Freitag**'])->assertRedirect();
 
         $comment = $task->comments()->sole();
         $this->assertSame($user->name, $comment->actor_name);

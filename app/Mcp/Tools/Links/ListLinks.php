@@ -30,7 +30,7 @@ class ListLinks extends SietchTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'entity' => $schema->string()->description('task:ULID, doc:ULID, project:ULID, a task key like TSK-12, a doc title or a project name.')->required(),
+            'entity' => $schema->string()->description('task:ULID, doc:ULID, project:ULID, or an exact doc title, project name or task title.')->required(),
         ];
     }
 }

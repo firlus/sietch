@@ -92,7 +92,7 @@ class ManualLinksTest extends TestCase
         $doc = Doc::factory()->create(['user_id' => $this->user->id, 'title' => 'Konzept']);
         $link = Link::factory()->between($doc, $task)->create();
 
-        $this->actingAs($this->user)->get("/tasks/all?open={$task->key}")
+        $this->actingAs($this->user)->get("/tasks/all?open={$task->id}")
             ->assertInertia(fn (Assert $page) => $page
                 ->has('openTask.links', 1)
                 ->where('openTask.links.0.title', 'Konzept')
@@ -107,7 +107,7 @@ class ManualLinksTest extends TestCase
 
         $this->actingAs($this->user)->post('/links', $this->payload($task, $other));
 
-        $this->actingAs($this->user)->get("/tasks/all?open={$task->key}")->assertInertia(fn (Assert $page) => $page->where('openTask.links.0.id', $other->id));
-        $this->actingAs($this->user)->get("/tasks/all?open={$other->key}")->assertInertia(fn (Assert $page) => $page->where('openTask.links.0.id', $task->id));
+        $this->actingAs($this->user)->get("/tasks/all?open={$task->id}")->assertInertia(fn (Assert $page) => $page->where('openTask.links.0.id', $other->id));
+        $this->actingAs($this->user)->get("/tasks/all?open={$other->id}")->assertInertia(fn (Assert $page) => $page->where('openTask.links.0.id', $task->id));
     }
 }

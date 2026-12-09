@@ -41,7 +41,7 @@ class DocPagesTest extends TestCase
     public function test_show_returns_body_mentions_links_and_comments(): void
     {
         $task = Task::factory()->create(['user_id' => $this->user->id, 'title' => 'Belege sammeln']);
-        $this->actingAs($this->user)->post('/docs', ['title' => 'Steuer', 'body' => "Siehe [[{$task->key}]]", 'open' => true])->assertRedirect();
+        $this->actingAs($this->user)->post('/docs', ['title' => 'Steuer', 'body' => "Siehe [[task:{$task->title}]]", 'open' => true])->assertRedirect();
         $doc = Doc::query()->firstOrFail();
         $this->actingAs($this->user)->post("/docs/{$doc->id}/comments", ['body' => 'Erledigt?'])->assertRedirect();
 
@@ -63,9 +63,9 @@ class DocPagesTest extends TestCase
     public function test_comments_on_docs_sync_mentions(): void
     {
         $doc = Doc::factory()->create(['user_id' => $this->user->id]);
-        $task = Task::factory()->create(['user_id' => $this->user->id]);
+        $task = Task::factory()->create(['user_id' => $this->user->id, 'title' => 'Belege prüfen']);
 
-        $this->actingAs($this->user)->post("/docs/{$doc->id}/comments", ['body' => "[[{$task->key}]]"])->assertRedirect();
+        $this->actingAs($this->user)->post("/docs/{$doc->id}/comments", ['body' => "[[task:{$task->title}]]"])->assertRedirect();
 
         $this->assertSame(1, Link::query()->where('source_id', $doc->id)->where('target_id', $task->id)->count());
     }

@@ -26,7 +26,7 @@ class AddTaskComment extends SietchTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'task' => $schema->string()->description('Task ULID or key like TSK-12.')->required(),
+            'task' => $schema->string()->description('Task ULID or exact title.')->required(),
             'body' => $schema->string()->description('Markdown text.')->required(),
         ];
     }

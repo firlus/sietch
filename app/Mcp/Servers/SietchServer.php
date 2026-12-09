@@ -49,7 +49,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 
     Model:
     - Projects nest without limit. Every entity sits in at most one project and also counts towards all ancestor projects, so filtering a parent project includes its subprojects.
-    - Tasks have a key like TSK-12 (use it or the ULID everywhere), a status (backlog, todo, progress, waiting, done, canceled), a priority (none, low, medium, high, urgent), optional due date/time, start date, duration, markdown description, subtasks, labels (tags), comments and a change history.
+    - Tasks are referenced by ULID or exact title (like docs and projects; ambiguous titles return the candidates), have a status (backlog, todo, progress, waiting, done, canceled), a priority (none, low, medium, high, urgent), optional due date/time, start date, duration, markdown description, subtasks, labels (tags), comments and a change history.
     - Tasks without a project are in the inbox.
     - Labels are global or belong to a project; project labels only fit tasks inside that project's subtree.
     - Recurring tasks move to their next date when completed.
@@ -57,13 +57,13 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Deleting tasks, docs or folders moves them to the trash for 30 days.
 
     Mentions and links:
-    - In task descriptions, comments and doc bodies, mention entities as [[task:ULID]], [[doc:ULID]] or [[project:ULID]] (optionally [[doc:ULID|label]]). Shorthands [[TSK-12]], [[doc:Exact title]] and [[project:Name]] are resolved on save.
+    - In task descriptions, comments and doc bodies, mention entities as [[task:ULID]], [[doc:ULID]] or [[project:ULID]] (optionally [[doc:ULID|label]]). Shorthands [[task:Exact title]], [[doc:Exact title]] and [[project:Name]] are resolved on save.
     - Every mention links the two entities; links_list shows all connections of an entity in both directions. links_create links entities without a mention.
 
     Working style:
     - Call whoami first to know today's date and time zone before setting dates.
     - Use projects_list and tags_list to resolve names; project and label arguments accept IDs or exact names.
-    - The user sees every change live, attributed to this client, and can undo it. Prefer small, explicit changes and report what you changed with task keys.
+    - The user sees every change live, attributed to this client, and can undo it. Prefer small, explicit changes and report what you changed with task titles.
     MARKDOWN)]
 class SietchServer extends Server
 {

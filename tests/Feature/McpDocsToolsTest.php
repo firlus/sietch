@@ -42,11 +42,11 @@ class McpDocsToolsTest extends TestCase
 
     public function test_agents_create_folders_and_docs_with_mentions_that_become_links(): void
     {
-        $task = Task::factory()->create(['user_id' => $this->user->id]);
+        $task = Task::factory()->create(['user_id' => $this->user->id, 'title' => 'Steuerberater anrufen']);
         Project::factory()->create(['user_id' => $this->user->id, 'name' => 'Finanzen']);
 
         SietchServer::actingAs($this->user)->tool(CreateFolderTool::class, ['name' => 'Steuer', 'project_id' => 'finanzen'])->assertOk();
-        SietchServer::actingAs($this->user)->tool(CreateDocTool::class, ['title' => 'Belege 2026', 'folder_id' => 'steuer', 'body' => "Offen: [[{$task->key}]]"])
+        SietchServer::actingAs($this->user)->tool(CreateDocTool::class, ['title' => 'Belege 2026', 'folder_id' => 'steuer', 'body' => "Offen: [[task:{$task->title}]]"])
             ->assertOk()
             ->assertSee('Finanzen')
             ->assertSee("[[task:{$task->id}]]");
@@ -55,8 +55,8 @@ class McpDocsToolsTest extends TestCase
         $this->assertSame(DocFolder::query()->value('project_id'), $doc->project_id);
         $this->assertSame(ActorType::Agent, $doc->activities()->firstOrFail()->actor_type);
 
-        SietchServer::actingAs($this->user)->tool(ListLinks::class, ['entity' => $task->key])->assertOk()->assertSee('Belege 2026')->assertSee('mention');
-        SietchServer::actingAs($this->user)->tool(GetTask::class, ['task' => $task->key])->assertOk()->assertSee('Belege 2026');
+        SietchServer::actingAs($this->user)->tool(ListLinks::class, ['entity' => $task->title])->assertOk()->assertSee('Belege 2026')->assertSee('mention');
+        SietchServer::actingAs($this->user)->tool(GetTask::class, ['task' => $task->title])->assertOk()->assertSee('Belege 2026');
         SietchServer::actingAs($this->user)->tool(ListFolders::class, ['project' => 'Finanzen'])->assertOk()->assertSee('Steuer')->assertSee('Belege 2026');
     }
 
@@ -95,16 +95,16 @@ class McpDocsToolsTest extends TestCase
 
     public function test_manual_links_can_be_created_and_deleted_but_mentions_stay(): void
     {
-        $task = Task::factory()->create(['user_id' => $this->user->id]);
+        $task = Task::factory()->create(['user_id' => $this->user->id, 'title' => 'Hecke schneiden']);
         $project = Project::factory()->create(['user_id' => $this->user->id, 'name' => 'Garten']);
         $doc = Doc::factory()->create(['user_id' => $this->user->id]);
         Link::factory()->between($doc, $task, LinkKind::Mention, 'body')->create();
 
-        SietchServer::actingAs($this->user)->tool(CreateLinkTool::class, ['from' => $task->key, 'to' => 'Garten'])->assertOk();
+        SietchServer::actingAs($this->user)->tool(CreateLinkTool::class, ['from' => $task->title, 'to' => 'Garten'])->assertOk();
         $this->assertSame(1, Link::query()->where('kind', LinkKind::Related)->where('target_id', $project->id)->count());
 
-        SietchServer::actingAs($this->user)->tool(DeleteLinkTool::class, ['from' => "project:{$project->id}", 'to' => $task->key])->assertOk();
-        SietchServer::actingAs($this->user)->tool(DeleteLinkTool::class, ['from' => "doc:{$doc->id}", 'to' => $task->key])->assertHasErrors()->assertSee('Erwähnung');
+        SietchServer::actingAs($this->user)->tool(DeleteLinkTool::class, ['from' => "project:{$project->id}", 'to' => $task->title])->assertOk();
+        SietchServer::actingAs($this->user)->tool(DeleteLinkTool::class, ['from' => "doc:{$doc->id}", 'to' => $task->title])->assertHasErrors()->assertSee('Erwähnung');
         $this->assertSame(1, Link::query()->count());
     }
 

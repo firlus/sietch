@@ -22,7 +22,7 @@ trait TaskFieldsSchema
             'status' => $schema->string()->enum(TaskStatus::values())->description('backlog, todo (open), progress (in progress), waiting, done, canceled.'),
             'priority' => $schema->string()->enum(TaskPriority::values())->description('none, low, medium, high, urgent.'),
             'project_id' => $schema->string()->description('Project ID or exact project name. Null = inbox (no project). The task then also counts towards every parent project.')->nullable(),
-            'parent_id' => $schema->string()->description('Make this a subtask of the given task (ULID or key like TSK-12). Null = top-level task.')->nullable(),
+            'parent_id' => $schema->string()->description('Make this a subtask of the given task (ULID or exact title). Null = top-level task.')->nullable(),
             'due_date' => $schema->string()->description('Due date as YYYY-MM-DD. Null clears it.')->nullable(),
             'due_time' => $schema->string()->description('Due time as HH:MM (24h), only together with due_date. Null = all day.')->nullable(),
             'start_date' => $schema->string()->description('Optional start date as YYYY-MM-DD.')->nullable(),

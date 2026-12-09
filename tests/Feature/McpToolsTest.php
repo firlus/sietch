@@ -42,7 +42,7 @@ class McpToolsTest extends TestCase
             'project_id' => 'Küche',
             'priority' => 'high',
             'due_date' => '2026-12-11',
-        ])->assertOk()->assertSee(['TSK-1', 'Haushalt / Küche']);
+        ])->assertOk()->assertSee(['Wasserhahn reparieren', 'Haushalt / Küche'])->assertDontSee('TSK-');
 
         $task = Task::query()->sole();
         $this->assertSame(Project::query()->where('name', 'Küche')->value('id'), $task->project_id);
@@ -52,19 +52,34 @@ class McpToolsTest extends TestCase
         SietchServer::actingAs($user)->tool(ListTasks::class, ['project' => 'Haushalt'])->assertOk()->assertSee('Wasserhahn reparieren');
     }
 
-    public function test_agents_update_complete_and_comment_using_task_keys(): void
+    public function test_agents_update_complete_and_comment_using_task_titles_or_ids(): void
     {
         $user = $this->workspaceUser();
         $task = Task::factory()->create(['user_id' => $user->id, 'title' => 'Fähre buchen']);
 
-        SietchServer::actingAs($user)->tool(UpdateTaskTool::class, ['task' => $task->key, 'status' => 'waiting', 'description' => 'Warte auf Bestätigung'])->assertOk();
+        SietchServer::actingAs($user)->tool(UpdateTaskTool::class, ['task' => 'fähre buchen', 'status' => 'waiting', 'description' => 'Warte auf Bestätigung'])->assertOk();
         $this->assertSame('waiting', $task->refresh()->status->value);
 
-        SietchServer::actingAs($user)->tool(AddTaskComment::class, ['task' => $task->key, 'body' => 'Bestätigung kam per Mail.'])->assertOk();
-        SietchServer::actingAs($user)->tool(CompleteTaskTool::class, ['tasks' => [$task->key]])->assertOk();
+        SietchServer::actingAs($user)->tool(AddTaskComment::class, ['task' => $task->id, 'body' => 'Bestätigung kam per Mail.'])->assertOk();
+        SietchServer::actingAs($user)->tool(CompleteTaskTool::class, ['tasks' => ['Fähre buchen']])->assertOk();
         $this->assertSame('done', $task->refresh()->status->value);
 
-        SietchServer::actingAs($user)->tool(GetTask::class, ['task' => $task->key])->assertOk()->assertSee(['Bestätigung kam per Mail.', 'completed']);
+        SietchServer::actingAs($user)->tool(GetTask::class, ['task' => 'Fähre buchen'])->assertOk()->assertSee(['Bestätigung kam per Mail.', 'completed']);
+    }
+
+    public function test_ambiguous_titles_list_the_candidates_and_old_keys_fail(): void
+    {
+        $user = $this->workspaceUser();
+        $project = Project::factory()->create(['user_id' => $user->id, 'name' => 'Garten']);
+        $first = Task::factory()->create(['user_id' => $user->id, 'title' => 'Einkaufen']);
+        $second = Task::factory()->inProject($project)->create(['title' => 'Einkaufen']);
+
+        SietchServer::actingAs($user)->tool(GetTask::class, ['task' => 'einkaufen'])
+            ->assertHasErrors()
+            ->assertSee([$first->id, $second->id, 'Garten', 'Eingang']);
+
+        SietchServer::actingAs($user)->tool(GetTask::class, ['task' => 'TSK-1'])->assertHasErrors()->assertSee('Keine Aufgabe');
+        SietchServer::actingAs($user)->tool(GetTask::class, ['task' => $second->id])->assertOk()->assertSee('/tasks/all?open='.$second->id);
     }
 
     public function test_agents_cannot_reach_other_users_data(): void

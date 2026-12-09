@@ -41,7 +41,7 @@ final class Trash
             if (self::deletedWith($task->parent_id, $tasks, $task)) {
                 continue;
             }
-            $items[] = self::present('task', $task, $task->title, $task->key.($task->project_id ? ' · '.ProjectPaths::path($user->id, $task->project_id) : ''), count(self::members($task)) - 1);
+            $items[] = self::present('task', $task, $task->title, $task->project_id ? ProjectPaths::path($user->id, $task->project_id) : 'Eingang', count(self::members($task)) - 1);
         }
         foreach ($folders as $folder) {
             if (self::deletedWith($folder->parent_id, $folders, $folder)) {

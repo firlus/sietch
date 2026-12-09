@@ -48,19 +48,15 @@ abstract class SietchTool extends Tool
     }
 
     /**
-     * Resolve a task by ULID, "TSK-12", "#12" or "12".
+     * Resolve a task by ULID or exact title. Ambiguous titles fail with the candidates.
      */
     protected function findTask(User $user, mixed $reference, bool $withTrashed = false): Task
     {
-        $task = is_string($reference) || is_int($reference)
-            ? Task::query()->when($withTrashed, fn ($query) => $query->withTrashed())->ownedBy($user)->whereReference((string) $reference)->first()
-            : null;
-
-        if ($task === null) {
-            throw ValidationException::withMessages(['task' => "Keine Aufgabe „{$reference}“ gefunden. Nutze die ULID oder den Schlüssel wie TSK-12."]);
+        if (! is_string($reference) && ! is_int($reference)) {
+            throw ValidationException::withMessages(['task' => 'Gib die ULID oder den exakten Titel einer Aufgabe an.']);
         }
 
-        return $task;
+        return Task::resolve($user, (string) $reference, $withTrashed);
     }
 
     /**
@@ -133,7 +129,7 @@ abstract class SietchTool extends Tool
         $data = TaskResource::make($task)->resolve();
         $data['project_path'] = $task->project_id ? ProjectPaths::for($task->user_id)[$task->project_id] ?? null : null;
         $data['tags'] = $task->tags->pluck('name')->values()->all();
-        $data['url'] = url('/tasks/all?open='.$task->key);
+        $data['url'] = url('/tasks/all?open='.$task->id);
 
         return $data;
     }
@@ -185,8 +181,8 @@ abstract class SietchTool extends Tool
     }
 
     /**
-     * Resolve any linkable entity: "task:ULID", "doc:ULID", "project:ULID", a task key like TSK-12,
-     * a doc title or a project name.
+     * Resolve any linkable entity: "task:ULID", "doc:ULID", "project:ULID" (each also with an
+     * exact title instead of the ULID), or a bare doc title, project name or task title.
      *
      * @return Model&Linkable
      */
@@ -201,10 +197,6 @@ abstract class SietchTool extends Tool
                 'project' => $this->findProject($user, $matches[2]),
             };
         }
-        if (preg_match('/^(?:'.Task::KEY_PREFIX.'-|#)\d+$/i', $reference)) {
-            return $this->findTask($user, $reference);
-        }
-
         foreach (['doc' => fn () => $this->findDoc($user, $reference), 'project' => fn () => $this->findProject($user, $reference), 'task' => fn () => $this->findTask($user, $reference)] as $resolve) {
             try {
                 return $resolve();
@@ -215,7 +207,7 @@ abstract class SietchTool extends Tool
             }
         }
 
-        throw ValidationException::withMessages(['entity' => "Nichts gefunden für „{$reference}“. Nutze task:ULID, doc:ULID, project:ULID oder einen Schlüssel wie TSK-12."]);
+        throw ValidationException::withMessages(['entity' => "Nichts gefunden für „{$reference}“. Nutze task:ULID, doc:ULID, project:ULID oder einen exakten Titel."]);
     }
 
     /**

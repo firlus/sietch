@@ -124,7 +124,7 @@ final class TaskListPage
         }
 
         $task = TaskFilters::withListData(Task::query()->ownedBy($user)->whereReference($reference))
-            ->with(['comments', 'activities', 'parent:id,number,title'])
+            ->with(['comments', 'activities', 'parent:id,title'])
             ->first();
 
         if ($task === null) {
@@ -135,7 +135,7 @@ final class TaskListPage
 
         return [
             'task' => TaskResource::make($task)->resolve(),
-            'parent' => $task->parent ? ['id' => $task->parent->id, 'key' => $task->parent->key, 'title' => $task->parent->title] : null,
+            'parent' => $task->parent ? ['id' => $task->parent->id, 'title' => $task->parent->title] : null,
             'subtasks' => TaskResource::collection($subtasks)->resolve(),
             'comments' => CommentResource::collection($task->comments)->resolve(),
             'activities' => ActivityResource::collection($task->activities)->resolve(),

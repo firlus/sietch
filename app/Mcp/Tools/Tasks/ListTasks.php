@@ -54,7 +54,7 @@ class ListTasks extends SietchTool
             'due' => $schema->string()->enum(['overdue', 'today', 'week', 'upcoming', 'none', 'any'])->description('"today" includes overdue tasks; "upcoming" = next 14 days.'),
             'due_before' => $schema->string()->description('YYYY-MM-DD, inclusive.'),
             'due_after' => $schema->string()->description('YYYY-MM-DD, inclusive.'),
-            'search' => $schema->string()->description('Text in title or description, or a key like TSK-12.'),
+            'search' => $schema->string()->description('Text in title or description.'),
             'parent' => $schema->string()->description('Only subtasks of this task.'),
             'top_level' => $schema->boolean()->description('Only tasks without a parent task.'),
             'sort' => $schema->string()->enum(['position', 'due', 'priority', 'created', 'updated']),

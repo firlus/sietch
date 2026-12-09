@@ -19,8 +19,6 @@ class TaskResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'number' => $this->number,
-            'key' => $this->key,
             'title' => $this->title,
             'description' => $this->description,
             'status' => $this->status->value,

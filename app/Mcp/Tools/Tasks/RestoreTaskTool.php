@@ -19,7 +19,7 @@ class RestoreTaskTool extends SietchTool
     {
         $task = $this->findTask($this->user($request), $request->get('task'), withTrashed: true);
         if (! $task->trashed()) {
-            throw ValidationException::withMessages(['task' => "{$task->key} liegt nicht im Papierkorb."]);
+            throw ValidationException::withMessages(['task' => "„{$task->title}“ liegt nicht im Papierkorb."]);
         }
 
         return $this->json($this->presentTask($restoreTask->handle($this->actor($request), $task)));
@@ -28,7 +28,7 @@ class RestoreTaskTool extends SietchTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'task' => $schema->string()->description('Task ULID or key like TSK-12.')->required(),
+            'task' => $schema->string()->description('Task ULID or exact title.')->required(),
         ];
     }
 }

@@ -69,7 +69,7 @@ final class Entities
     }
 
     /**
-     * Search tasks (title or key), docs (title) and projects (name). Open
+     * Search tasks (title), docs (title) and projects (name). Open
      * before closed, recently changed first.
      *
      * @param  array<int, string>  $types
@@ -85,9 +85,7 @@ final class Entities
             $builder = self::query($type)->where('user_id', $user->id);
 
             match ($type) {
-                'task' => preg_match('/^(?:'.Task::KEY_PREFIX.'-|#)(\d+)$/i', $query, $matches)
-                    ? $builder->where('number', (int) $matches[1])
-                    : $builder->whereLike('title', "%{$query}%"),
+                'task' => $builder->whereLike('title', "%{$query}%"),
                 'doc' => $builder->where(fn (Builder $inner) => $inner->whereLike('title', "%{$query}%")->orWhereLike('body', "%{$query}%")),
                 'project' => $builder->whereLike('name', "%{$query}%"),
                 default => null,
@@ -96,7 +94,7 @@ final class Entities
             array_push($results, ...$builder->latest('updated_at')->limit($limit)->get()->all());
         }
 
-        $titleMiss = fn (Linkable $entity) => $query !== '' && mb_stripos($entity->linkTitle(), $query) === false && ! ($entity instanceof Task && mb_strtolower($entity->key) === mb_strtolower($query));
+        $titleMiss = fn (Linkable $entity) => $query !== '' && mb_stripos($entity->linkTitle(), $query) === false;
         usort($results, fn (Linkable&Model $a, Linkable&Model $b) => [$a->linkIsClosed(), $titleMiss($a), $b->updated_at?->getTimestamp() ?? 0] <=> [$b->linkIsClosed(), $titleMiss($b), $a->updated_at?->getTimestamp() ?? 0]);
 
         return array_slice($results, 0, $limit);

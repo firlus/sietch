@@ -23,7 +23,7 @@ class CompleteTaskTool extends SietchTool
         $results = collect((array) $request->get('tasks'))->map(function ($reference) use ($user, $actor, $updateTask) {
             $result = $updateTask->handle($actor, $this->findTask($user, $reference), ['status' => TaskStatus::Done->value]);
 
-            return ['key' => $result['task']->key, 'title' => $result['task']->title, 'status' => $result['task']->status->value, 'next_due_date' => $result['next_due_date']];
+            return ['id' => $result['task']->id, 'title' => $result['task']->title, 'status' => $result['task']->status->value, 'next_due_date' => $result['next_due_date']];
         });
 
         return $this->json(['completed' => $results->all()]);
@@ -32,7 +32,7 @@ class CompleteTaskTool extends SietchTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'tasks' => $schema->array()->items($schema->string())->description('Task ULIDs or keys like TSK-12.')->required(),
+            'tasks' => $schema->array()->items($schema->string())->description('Task ULIDs or exact titles.')->required(),
         ];
     }
 }

@@ -34,13 +34,13 @@ class MentionSyncTest extends TestCase
         $this->actor = Actor::user($this->user);
     }
 
-    public function test_task_keys_are_normalized_and_linked(): void
+    public function test_task_titles_are_normalized_and_linked_but_old_keys_are_not(): void
     {
-        $target = Task::factory()->create(['user_id' => $this->user->id]);
+        $target = Task::factory()->create(['user_id' => $this->user->id, 'title' => 'Belege sammeln']);
 
-        $task = app(CreateTask::class)->handle($this->actor, ['title' => 'A', 'description' => "Hängt an [[{$target->key}]]"]);
+        $task = app(CreateTask::class)->handle($this->actor, ['title' => 'A', 'description' => 'Hängt an [[task:belege sammeln]] und [[TSK-1]]']);
 
-        $this->assertSame("Hängt an [[task:{$target->id}]]", $task->description);
+        $this->assertSame("Hängt an [[task:{$target->id}]] und [[TSK-1]]", $task->description);
         $this->assertSame(1, Link::query()->where('kind', LinkKind::Mention)->where('origin', 'description')->where('target_id', $target->id)->count());
     }
 
@@ -83,7 +83,7 @@ class MentionSyncTest extends TestCase
         $foreign = Task::factory()->create();
         $task = Task::factory()->create(['user_id' => $this->user->id]);
 
-        app(UpdateTask::class)->handle($this->actor, $task, ['description' => "[[task:{$foreign->id}]] [[task:01kbtd0f7z0a5m2q3r4s5t6v7w]] [[task:{$task->id}]] [[{$foreign->key}]]"]);
+        app(UpdateTask::class)->handle($this->actor, $task, ['description' => "[[task:{$foreign->id}]] [[task:01kbtd0f7z0a5m2q3r4s5t6v7w]] [[task:{$task->id}]] [[task:{$foreign->title}]]"]);
 
         $this->assertSame(0, Link::query()->count());
     }
@@ -103,7 +103,7 @@ class MentionSyncTest extends TestCase
         $target = Doc::factory()->create(['user_id' => $this->user->id, 'title' => 'Reiseplan']);
         $task = app(CreateTask::class)->handle($this->actor, ['title' => 'A', 'description' => "[[doc:{$target->id}]] [[task:01kbtd0f7z0a5m2q3r4s5t6v7w]]"]);
 
-        $this->actingAs($this->user)->get("/tasks/all?open={$task->key}")
+        $this->actingAs($this->user)->get("/tasks/all?open={$task->id}")
             ->assertInertia(fn (Assert $page) => $page
                 ->where("openTask.mentions.doc:{$target->id}.title", 'Reiseplan')
                 ->where('openTask.mentions.task:01kbtd0f7z0a5m2q3r4s5t6v7w.trashed', true));

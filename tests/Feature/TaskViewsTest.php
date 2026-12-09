@@ -60,7 +60,7 @@ class TaskViewsTest extends TestCase
         $task = Task::factory()->create(['user_id' => $user->id, 'description' => "[[task:{$mentionedInDescription->id}]]"]);
         $task->comments()->create(['user_id' => $user->id, 'body' => "Siehe [[doc:{$mentionedInComment->id}]]", 'actor_type' => 'user', 'actor_name' => $user->name]);
 
-        $this->actingAs($user)->get("/tasks/all?open={$task->key}")
+        $this->actingAs($user)->get("/tasks/all?open={$task->id}")
             ->assertInertia(fn (Assert $page) => $page
                 ->where("openTask.mentions.task:{$mentionedInDescription->id}.title", 'Vorher erledigen')
                 ->where("openTask.mentions.doc:{$mentionedInComment->id}.title", 'Protokoll'));
@@ -72,11 +72,11 @@ class TaskViewsTest extends TestCase
         $urgent = Task::factory()->create(['user_id' => $user->id, 'priority' => 'urgent']);
         Task::factory()->create(['user_id' => $user->id, 'priority' => 'low']);
 
-        $this->actingAs($user)->get("/tasks/all?priority=urgent&open={$urgent->key}")
+        $this->actingAs($user)->get("/tasks/all?priority=urgent&open={$urgent->id}")
             ->assertInertia(fn (Assert $page) => $page
                 ->has('tasks', 1)
                 ->where('filters.priority', 'urgent')
-                ->where('openTask.task.key', $urgent->key));
+                ->where('openTask.task.id', $urgent->id));
     }
 
     public function test_the_board_includes_recently_closed_tasks(): void
@@ -88,13 +88,16 @@ class TaskViewsTest extends TestCase
         $this->actingAs($user)->get('/tasks/all?layout=board')->assertInertia(fn (Assert $page) => $page->where('layout', 'board')->has('tasks', 2));
     }
 
-    public function test_search_finds_tasks_by_title_and_key(): void
+    public function test_search_finds_tasks_by_title_with_their_project_path(): void
     {
         $user = $this->workspaceUser();
-        $task = Task::factory()->create(['user_id' => $user->id, 'title' => 'Steuerbescheinigung holen']);
+        $project = Project::factory()->create(['user_id' => $user->id, 'name' => 'Finanzen']);
+        $task = Task::factory()->inProject($project)->create(['title' => 'Steuerbescheinigung holen']);
 
-        $this->actingAs($user)->getJson('/entities/search?q=steuer')->assertJsonPath('results.0.id', $task->id);
-        $this->actingAs($user)->getJson('/entities/search?q='.$task->key)->assertJsonPath('results.0.subtitle', $task->key);
+        $this->actingAs($user)->getJson('/entities/search?q=steuer')
+            ->assertJsonPath('results.0.id', $task->id)
+            ->assertJsonPath('results.0.subtitle', 'Finanzen');
+        $this->actingAs($user)->getJson('/entities/search?q=TSK-1')->assertJsonCount(0, 'results');
     }
 
     public function test_the_overview_summarises_the_day(): void

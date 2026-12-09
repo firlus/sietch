@@ -36,7 +36,7 @@ class UpdateTaskTool extends SietchTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'task' => $schema->string()->description('Task ULID or key like TSK-12.')->required(),
+            'task' => $schema->string()->description('Task ULID or exact title.')->required(),
             'title' => $schema->string(),
             ...$this->taskFields($schema),
         ];
