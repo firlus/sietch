@@ -74,6 +74,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
+    Route::get('mail', [MailController::class, 'index'])->name('mail');
+    Route::get('mail/inbox', [MailController::class, 'inbox'])->name('mail.inbox');
+    Route::get('mail/mailboxes/{mailbox}', [MailController::class, 'mailbox'])->name('mail.mailbox');
     Route::patch('mails', [MailController::class, 'bulkUpdate'])->name('mails.bulk');
     Route::patch('mails/{mail}', [MailController::class, 'update'])->name('mails.update');
     Route::delete('mails/{mail}', [MailController::class, 'destroy'])->name('mails.destroy');

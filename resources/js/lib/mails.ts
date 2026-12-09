@@ -1,0 +1,213 @@
+import { router } from '@inertiajs/react';
+import type { Errors, OptimisticCallback } from '@inertiajs/core';
+import type { LinkedEntity, MentionMap } from '@/types';
+import type { Activity } from '@/lib/activity-text';
+import { toast } from '@/ui/overlays';
+import { pushUndo } from './undo';
+
+/**
+ * Mail mutations: optimistic like tasks (the list changes in the same frame), undoable with
+ * mod+z, and pushed to the mail server by the backend.
+ */
+export type MailFolder = 'inbox' | 'archive' | 'sent';
+
+export type MailThread = {
+    id: string;
+    thread_key: string;
+    ids: string[];
+    subject: string;
+    snippet: string | null;
+    participants: string[];
+    to: string | null;
+    date: string | null;
+    count: number;
+    unread: boolean;
+    is_archived: boolean;
+    direction: 'in' | 'out';
+    mailbox_id: string;
+    project_id: string | null;
+    tag_ids: string[];
+    has_attachments: boolean;
+};
+
+export type MailAddress = { name: string | null; email: string };
+
+export type MailMessage = {
+    id: string;
+    from: MailAddress;
+    to: MailAddress[];
+    cc: MailAddress[];
+    reply_to: MailAddress[];
+    date: string | null;
+    mailbox: { id: string; name: string; email: string } | null;
+    direction: 'in' | 'out';
+    is_read: boolean;
+    message_id: string | null;
+    snippet: string | null;
+    text: string | null;
+    html: string | null;
+    has_remote_images: boolean;
+    attachments: Array<{ id: string; filename: string; mime_type: string | null; size: number; url: string | null }>;
+};
+
+export type OpenMail = {
+    mail: { id: string; subject: string; project_id: string | null; project_source: string | null; tag_ids: string[]; is_read: boolean; is_archived: boolean; direction: 'in' | 'out'; thread_key: string };
+    messages: MailMessage[];
+    comments: Array<{ id: string; body: string; actor: { type: 'user' | 'agent' | 'system'; name: string }; created_at: string }>;
+    activities: Activity[];
+    links: LinkedEntity[];
+    mentions: MentionMap;
+};
+
+export type MailChanges = Partial<{ is_read: boolean; is_archived: boolean; project_id: string | null; tag_ids: string[] }>;
+
+type MailProps = { threads?: { data: MailThread[]; has_more: boolean }; openThread?: OpenMail | null };
+
+const RELOAD = ['threads', 'openThread', 'mailboxes', 'overview', 'inboxCount', 'mails'];
+
+const optimistic = (callback: (props: MailProps) => Partial<MailProps>): OptimisticCallback => callback as unknown as OptimisticCallback;
+
+const baseOptions = {
+    preserveScroll: true,
+    preserveState: true,
+    async: true,
+    only: RELOAD,
+    showProgress: false,
+    onError: (errors: Errors) => {
+        const message = Object.values(errors)[0];
+        toast({ tone: 'danger', title: 'Änderung abgelehnt', description: typeof message === 'string' ? message : 'Der Server hat die Änderung nicht übernommen.' });
+    },
+};
+
+/** Which conversations leave the current list after a change (e.g. archiving in the inbox). */
+let leavesView: (thread: MailThread, changes: MailChanges) => boolean = () => false;
+
+export function setMailViewFilter(filter: (thread: MailThread, changes: MailChanges) => boolean): void {
+    leavesView = filter;
+}
+
+function applyThread(thread: MailThread, changes: MailChanges): MailThread {
+    return {
+        ...thread,
+        ...('is_read' in changes ? { unread: !changes.is_read } : {}),
+        ...('is_archived' in changes ? { is_archived: !!changes.is_archived } : {}),
+        ...('project_id' in changes ? { project_id: changes.project_id ?? null } : {}),
+        ...(changes.tag_ids ? { tag_ids: changes.tag_ids } : {}),
+    };
+}
+
+function mapProps(props: MailProps, ids: string[], changes: MailChanges | null): Partial<MailProps> {
+    const touches = (thread: MailThread) => thread.ids.some((id) => ids.includes(id));
+    const result: Partial<MailProps> = {};
+    if (props.threads) {
+        result.threads = {
+            ...props.threads,
+            data: props.threads.data.flatMap((thread) => (!touches(thread) ? [thread] : changes === null || leavesView(thread, changes) ? [] : [applyThread(thread, changes)])),
+        };
+    }
+    if (props.openThread && props.openThread.messages.some((message) => ids.includes(message.id)) && changes) {
+        const { mail } = props.openThread;
+        result.openThread = {
+            ...props.openThread,
+            mail: { ...mail, ...('is_read' in changes ? { is_read: !!changes.is_read } : {}), ...('is_archived' in changes ? { is_archived: !!changes.is_archived } : {}), ...('project_id' in changes ? { project_id: changes.project_id ?? null } : {}), ...(changes.tag_ids ? { tag_ids: changes.tag_ids } : {}) },
+            messages: 'is_read' in changes ? props.openThread.messages.map((message) => ({ ...message, is_read: !!changes.is_read })) : props.openThread.messages,
+        };
+    }
+
+    return result;
+}
+
+function send(ids: string[], changes: MailChanges): void {
+    router.patch('/mails', { ids, ...changes }, { ...baseOptions, optimistic: optimistic((props) => mapProps(props, ids, changes)) });
+}
+
+function label(count: number, changes: MailChanges): string {
+    const noun = count === 1 ? 'Konversation' : `${count} Konversationen`;
+    if ('is_archived' in changes) {
+        return changes.is_archived ? `${noun} archiviert` : `${noun} zurück im Eingang`;
+    }
+    if ('is_read' in changes) {
+        return changes.is_read ? `${noun} gelesen` : `${noun} ungelesen`;
+    }
+    if ('project_id' in changes) {
+        return `${noun} verschoben`;
+    }
+
+    return `${noun} geändert`;
+}
+
+/** Change whole conversations. */
+export function updateThreads(threads: MailThread[], changes: MailChanges, { silent = false }: { silent?: boolean } = {}): void {
+    if (threads.length === 0) {
+        return;
+    }
+    const ids = threads.flatMap((thread) => thread.ids);
+    const undoChanges = threads.map((thread) => ({
+        ids: thread.ids,
+        values: {
+            ...('is_read' in changes ? { is_read: !thread.unread } : {}),
+            ...('is_archived' in changes ? { is_archived: thread.is_archived } : {}),
+            ...('project_id' in changes ? { project_id: thread.project_id } : {}),
+            ...('tag_ids' in changes ? { tag_ids: thread.tag_ids } : {}),
+        } as MailChanges,
+    }));
+    const restore = () => undoChanges.forEach((entry) => send(entry.ids, entry.values));
+    const text = label(threads.length, changes);
+
+    send(ids, changes);
+    pushUndo({ label: text, undo: restore, redo: () => send(ids, changes) });
+    if (!silent) {
+        toast({ title: text, action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
+    }
+}
+
+/** Change single mails (the reading pane works on the opened message). */
+export function updateMails(ids: string[], changes: MailChanges): void {
+    send(ids, changes);
+}
+
+export function trashThreads(threads: MailThread[]): void {
+    const ids = threads.flatMap((thread) => thread.ids);
+    if (ids.length === 0) {
+        return;
+    }
+    const restore = () => ids.forEach((id) => router.post(`/mails/${id}/restore`, {}, baseOptions));
+    const remove = () =>
+        ids.forEach((id, index) =>
+            router.delete(`/mails/${id}`, { ...baseOptions, ...(index === 0 ? { optimistic: optimistic((props) => mapProps(props, ids, null)) } : {}) }),
+        );
+
+    remove();
+    pushUndo({ label: 'Löschen', undo: restore, redo: remove });
+    toast({ title: threads.length === 1 ? 'Konversation in den Papierkorb gelegt' : `${threads.length} Konversationen in den Papierkorb gelegt`, icon: 'trash-2', action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
+}
+
+/** Opens or closes the reading pane through the URL. */
+export function setOpenMail(id: string | null): void {
+    const url = new URL(window.location.href);
+    if (id) {
+        url.searchParams.set('open', id);
+    } else {
+        url.searchParams.delete('open');
+    }
+    router.visit(url.pathname + url.search, { preserveState: true, preserveScroll: true, only: ['openThread'], replace: !!id && url.searchParams.has('open') });
+}
+
+export function mailUrl(id: string): string {
+    return `${window.location.origin}/mail?open=${id}`;
+}
+
+export function addressLabel(address: MailAddress | undefined): string {
+    return address ? address.name || address.email : '';
+}
+
+export function formatBytes(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${Math.round(bytes / 1024)} KB`;
+    }
+
+    return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}

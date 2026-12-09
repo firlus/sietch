@@ -11,13 +11,34 @@ use App\Models\Mail;
 use App\Models\MailAttachment;
 use App\Models\Mailbox;
 use App\Support\Actor;
+use App\Support\MailListPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MailController extends Controller
 {
+    public function index(Request $request): Response
+    {
+        return Inertia::render('mail/index', MailListPage::props($request, 'all'));
+    }
+
+    public function inbox(Request $request): Response
+    {
+        return Inertia::render('mail/index', MailListPage::props($request, 'inbox', ['inbox' => true]));
+    }
+
+    public function mailbox(Request $request, Mailbox $mailbox): Response
+    {
+        return Inertia::render('mail/index', [
+            ...MailListPage::props($request, 'mailbox', ['mailbox' => $mailbox]),
+            'mailbox' => ['id' => $mailbox->id, 'name' => $mailbox->name, 'email' => $mailbox->email, 'last_error' => $mailbox->last_error, 'synced_at' => $mailbox->last_synced_at?->toIso8601String()],
+        ]);
+    }
+
     public function update(Request $request, Mail $mail, UpdateMail $updateMail): RedirectResponse
     {
         $updateMail->handle(Actor::user($request->user()), $mail, $request->only('project_id', 'tag_ids', 'is_read', 'is_archived'));

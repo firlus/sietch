@@ -134,3 +134,30 @@ export function greeting(name: string): string {
 
     return `Guten Abend, ${first}`;
 }
+
+/** Short list date: time today, weekday this week, otherwise "11. Dez" (with year when not this year). */
+export function formatListDate(value: string | null): string {
+    if (!value) {
+        return '';
+    }
+    const date = new Date(value);
+    const days = Math.round((today().getTime() - new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) / 86_400_000);
+    if (days === 0) {
+        return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    }
+    if (days === 1) {
+        return 'Gestern';
+    }
+    if (days > 1 && days < 7) {
+        return WEEKDAYS[date.getDay()];
+    }
+
+    return `${date.getDate()}. ${MONTHS[date.getMonth()]}${date.getFullYear() !== today().getFullYear() ? ` ${date.getFullYear()}` : ''}`;
+}
+
+/** Full date and time, e.g. "Mi, 9. Dezember 2026, 14:05". */
+export function formatDateTime(value: string): string {
+    const date = new Date(value);
+
+    return `${WEEKDAYS[date.getDay()]}, ${date.getDate()}. ${MONTHS_LONG[date.getMonth()]} ${date.getFullYear()}, ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}

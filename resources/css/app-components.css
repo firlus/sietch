@@ -383,3 +383,29 @@
 .sx-rule-index { width: 20px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; display: inline-flex; }
 .sx-rule-fallback { color: var(--text-secondary); }
 .sx-back { align-self: flex-start; }
+
+/* Mail list */
+.sx-mail-count { margin-left: var(--space-6); font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.sx-mail-snippet { color: var(--text-tertiary); font-weight: 400; }
+.sx-mail-more { display: flex; justify-content: center; padding: var(--space-12); }
+
+/* Mail reading pane */
+.sx-mail-html { border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); }
+.sx-mail-html iframe { display: block; width: 100%; border: 0; background: #fff; }
+.sx-mail-images { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-4) var(--space-8) var(--space-4) var(--space-12); font-size: 12px; color: var(--text-secondary); background: var(--bg-inset); border-bottom: 1px solid var(--border-subtle); }
+.sx-mail-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 72ch; }
+.sx-mail-thread { display: flex; flex-direction: column; gap: var(--space-8); }
+.sx-mail-msg { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-12); display: flex; flex-direction: column; gap: var(--space-12); }
+.sx-mail-msg.is-collapsed { padding: var(--space-8) var(--space-12); flex-direction: row; align-items: center; cursor: pointer; gap: var(--space-8); }
+.sx-mail-msg.is-collapsed:hover { background: var(--bg-hover); }
+.sx-mail-msg-head { display: flex; align-items: baseline; gap: var(--space-8); font-size: 13px; }
+.sx-mail-msg-head .sx-grow { flex: 1; }
+.sx-mail-msg-from { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-mail-msg-to, .sx-mail-msg-date, .sx-mail-msg-snippet { color: var(--text-tertiary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-mail-msg-snippet { flex: 1; min-width: 0; }
+.sx-mail-attachments { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+.sx-mail-attachment { display: inline-flex; align-items: center; gap: var(--space-6); height: var(--control-sm); padding: 0 var(--space-8); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 12px; color: var(--text-primary); text-decoration: none; }
+.sx-mail-attachment:hover { background: var(--bg-hover); }
+.sx-mail-attachment-size { color: var(--text-tertiary); }
+.sx-mail-actions { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.sx-prop-text { font-size: 12px; padding: 0 var(--space-8); line-height: var(--control-sm); overflow-wrap: anywhere; color: var(--text-primary); }

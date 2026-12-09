@@ -6,7 +6,7 @@ import type { EntityRef, LinkedEntity } from '@/types';
 import type { MenuEntry } from '@/ui/menu';
 
 /** Props that show links; reloaded after a link change. */
-const LINK_PROPS = ['openTask', 'doc', 'tasks'];
+const LINK_PROPS = ['openTask', 'doc', 'tasks', 'openThread'];
 
 export const TYPE_LABELS: Record<EntityRef['type'], string> = { task: 'Aufgabe', doc: 'Doc', project: 'Projekt', mail: 'Mail' };
 
