@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Contracts\Linkable;
 use App\Models\Doc;
+use App\Models\Mail;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -24,6 +25,7 @@ final class Entities
         'task' => Task::class,
         'doc' => Doc::class,
         'project' => Project::class,
+        'mail' => Mail::class,
     ];
 
     public static function isType(string $type): bool
@@ -88,6 +90,7 @@ final class Entities
                 'task' => $builder->whereLike('title', "%{$query}%"),
                 'doc' => $builder->where(fn (Builder $inner) => $inner->whereLike('title', "%{$query}%")->orWhereLike('body', "%{$query}%")),
                 'project' => $builder->whereLike('name', "%{$query}%"),
+                'mail' => $builder->where(fn (Builder $inner) => $inner->whereLike('subject', "%{$query}%")->orWhereLike('from_name', "%{$query}%")->orWhereLike('from_email', "%{$query}%")->orWhereLike('snippet', "%{$query}%")),
                 default => null,
             };
 

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Mail;
 
+use App\Jobs\SyncMailboxJob;
 use App\Models\Mailbox;
 use App\Support\Actor;
 use App\Support\LiveUpdates;
@@ -28,6 +29,7 @@ class CreateMailbox
         $mailbox->save();
 
         LiveUpdates::publish($actor->user->id, 'mailbox', $mailbox->id, 'created');
+        SyncMailboxJob::dispatch($mailbox->id);
 
         return $mailbox;
     }

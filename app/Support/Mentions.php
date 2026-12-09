@@ -3,19 +3,20 @@
 namespace App\Support;
 
 use App\Models\Doc;
+use App\Models\Mail;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 
 /**
- * Mention tokens in markdown: [[task:ULID]], [[doc:ULID]], [[project:ULID]],
+ * Mention tokens in markdown: [[task:ULID]], [[doc:ULID]], [[project:ULID]], [[mail:ULID]],
  * optionally with an alias ([[doc:ULID|Belege]]). Shorthands ([[task:Exact title]],
  * [[doc:Exact title]], [[project:Name]]) are resolved on save. Tokens inside
  * code are ignored.
  */
 final class Mentions
 {
-    public const PATTERN = '/\[\[(?:(task|doc|project):)?([^\]|\n]+?)(?:\|([^\]\n]+))?\]\]/u';
+    public const PATTERN = '/\[\[(?:(task|doc|project|mail):)?([^\]|\n]+?)(?:\|([^\]\n]+))?\]\]/u';
 
     private const ULID = '/^[0-9a-hjkmnp-tv-z]{26}$/i';
 
@@ -79,6 +80,7 @@ final class Mentions
             'doc' => Doc::query()->ownedBy($user)->whereRaw('lower(title) = ?', [mb_strtolower($value)])->limit(2)->pluck('id'),
             'project' => Project::query()->ownedBy($user)->whereRaw('lower(name) = ?', [mb_strtolower($value)])->limit(2)->pluck('id'),
             'task' => Task::query()->ownedBy($user)->whereRaw('lower(title) = ?', [mb_strtolower($value)])->limit(2)->pluck('id'),
+            'mail' => Mail::query()->ownedBy($user)->whereRaw('lower(subject) = ?', [mb_strtolower($value)])->limit(2)->pluck('id'),
             default => collect(),
         };
 

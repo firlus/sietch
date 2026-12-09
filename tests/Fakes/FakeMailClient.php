@@ -177,6 +177,19 @@ class FakeMailClient implements MailClient
         return array_keys($this->folders[$folder]['messages'] ?? []);
     }
 
+    public function uidsForMessageId(string $folder, string $messageId): array
+    {
+        $this->check();
+        $uids = [];
+        foreach ($this->folders[$folder]['messages'] ?? [] as $uid => $message) {
+            if (str_contains($message['raw'], "Message-ID: <{$messageId}>")) {
+                $uids[] = $uid;
+            }
+        }
+
+        return $uids;
+    }
+
     public function disconnect(): void {}
 
     private function ensure(string $folder): void

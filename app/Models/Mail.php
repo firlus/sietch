@@ -11,6 +11,7 @@ use App\Models\Contracts\Linkable;
 use Database\Factories\MailFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * A mail synced from (or sent through) a mailbox. Like every entity it sits in at most one
@@ -60,6 +62,13 @@ class Mail extends Model implements Linkable
     use BelongsToProject, HasActivity, HasComments, HasFactory, HasLinks, HasTags, HasUlids, SoftDeletes;
 
     public const TYPE = 'mail';
+
+    protected static function booted(): void
+    {
+        static::forceDeleted(function (Mail $mail) {
+            Storage::disk('local')->deleteDirectory("mail/{$mail->mailbox_id}/{$mail->id}");
+        });
+    }
 
     /**
      * @return BelongsTo<User, $this>
@@ -114,9 +123,9 @@ class Mail extends Model implements Linkable
     /**
      * Other mails of the same conversation, oldest first.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, Mail>
+     * @return Collection<int, Mail>
      */
-    public function thread(): \Illuminate\Database\Eloquent\Collection
+    public function thread(): Collection
     {
         return self::query()->where('user_id', $this->user_id)->where('thread_key', $this->thread_key)->orderBy('date')->get();
     }

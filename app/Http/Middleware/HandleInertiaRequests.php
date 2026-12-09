@@ -95,8 +95,10 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
 
         return Inertia::live(
-            fn () => Mailbox::query()->ownedBy($user)->orderBy('position')->get()
-                ->map(fn (Mailbox $mailbox) => ['id' => $mailbox->id, 'name' => $mailbox->name, 'email' => $mailbox->email, 'project_id' => $mailbox->project_id, 'position' => $mailbox->position, 'unread_count' => 0])
+            fn () => Mailbox::query()->ownedBy($user)->orderBy('position')
+                ->withCount(['mails as unread_count' => fn ($query) => $query->inInbox()->where('is_read', false)])
+                ->get()
+                ->map(fn (Mailbox $mailbox) => ['id' => $mailbox->id, 'name' => $mailbox->name, 'email' => $mailbox->email, 'project_id' => $mailbox->project_id, 'position' => $mailbox->position, 'unread_count' => (int) $mailbox->unread_count])
                 ->all(),
             on: EntityChanged::NAME,
             channel: new PrivateChannel('users.'.$user->id),

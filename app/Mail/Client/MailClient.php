@@ -54,5 +54,12 @@ interface MailClient
      */
     public function uidsIn(string $folder): array;
 
+    /**
+     * UIDs of the messages with this Message-ID (without angle brackets) in a folder.
+     *
+     * @return array<int, int>
+     */
+    public function uidsForMessageId(string $folder, string $messageId): array;
+
     public function disconnect(): void;
 }

@@ -100,6 +100,11 @@ class ImapEngineClient implements MailClient
         return $this->guard(fn () => $this->folder($folder)->messages()->uids()->all());
     }
 
+    public function uidsForMessageId(string $folder, string $messageId): array
+    {
+        return $this->guard(fn () => $this->folder($folder)->messages()->messageId($messageId)->uids()->all());
+    }
+
     public function disconnect(): void
     {
         try {

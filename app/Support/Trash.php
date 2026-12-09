@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Actions\Tasks\DeleteTask;
 use App\Models\Doc;
 use App\Models\DocFolder;
+use App\Models\Mail;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * The trash: deleted tasks, docs and folders. Items deleted together with a
+ * The trash: deleted tasks, docs, folders and mails. Items deleted together with a
  * parent share its deletion time and are listed (and restored or purged) only
  * through that root.
  */
@@ -23,7 +24,7 @@ final class Trash
     /**
      * @var array<string, class-string<Model>>
      */
-    public const TYPES = ['task' => Task::class, 'doc' => Doc::class, 'doc_folder' => DocFolder::class];
+    public const TYPES = ['task' => Task::class, 'doc' => Doc::class, 'doc_folder' => DocFolder::class, 'mail' => Mail::class];
 
     /**
      * Roots in the trash, newest first.
@@ -54,6 +55,10 @@ final class Trash
                 continue;
             }
             $items[] = self::present('doc', $doc, $doc->title, ProjectPaths::path($user->id, $doc->project_id) ?? 'Eingang', 0);
+        }
+
+        foreach (Mail::onlyTrashed()->ownedBy($user)->with('mailbox')->get() as $mail) {
+            $items[] = self::present('mail', $mail, $mail->linkTitle(), ($mail->from_name ?: $mail->from_email).' · '.$mail->mailbox?->name, 0);
         }
 
         usort($items, fn (array $a, array $b) => strcmp($b['deleted_at'], $a['deleted_at']));

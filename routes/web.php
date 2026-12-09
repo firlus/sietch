@@ -8,6 +8,7 @@ use App\Http\Controllers\EntitySearchController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\LinkController;
+use App\Http\Controllers\MailController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Settings\InstanceController;
 use App\Http\Controllers\Settings\IntegrationsController;
@@ -72,9 +73,16 @@ Route::middleware('auth')->group(function () {
     Route::patch('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
+    Route::patch('mails', [MailController::class, 'bulkUpdate'])->name('mails.bulk');
+    Route::patch('mails/{mail}', [MailController::class, 'update'])->name('mails.update');
+    Route::delete('mails/{mail}', [MailController::class, 'destroy'])->name('mails.destroy');
+    Route::post('mails/{trashedMail}/restore', [MailController::class, 'restore'])->name('mails.restore');
+    Route::post('mails/{mail}/comments', [MailController::class, 'comment'])->name('mails.comments.store');
+    Route::get('mails/{mail}/attachments/{attachment}', [MailController::class, 'attachment'])->scopeBindings()->name('mails.attachments.show');
+    Route::post('mailboxes/{mailbox}/sync', [MailController::class, 'sync'])->name('mailboxes.sync');
     Route::get('trash', [TrashController::class, 'index'])->name('trash.index');
     Route::delete('trash', [TrashController::class, 'empty'])->name('trash.empty');
-    Route::delete('trash/{type}/{id}', [TrashController::class, 'destroy'])->whereIn('type', ['task', 'doc', 'doc_folder'])->name('trash.destroy');
+    Route::delete('trash/{type}/{id}', [TrashController::class, 'destroy'])->whereIn('type', ['task', 'doc', 'doc_folder', 'mail'])->name('trash.destroy');
 
     Route::get('tags', [TagController::class, 'index'])->name('tags.index');
     Route::post('tags', [TagController::class, 'store'])->name('tags.store');
