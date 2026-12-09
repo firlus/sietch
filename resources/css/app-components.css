@@ -347,3 +347,5 @@
 .sx-doc-tree-row.is-dragging { opacity: .4; }
 .sx-doc-tree-input { flex: 1; min-width: 0; font: inherit; color: var(--text-primary); background: var(--bg-raised); border: 1px solid var(--accent); border-radius: var(--radius-xs); padding: 0 var(--space-4); height: 22px; outline: none; }
 .sx-docs-tree-area { min-height: 100%; }
+.sx-doc-tree-row.is-project { color: var(--text-primary); font-weight: 500; }
+.sx-doc-tree-emoji { font-size: 13px; line-height: 1; width: 14px; text-align: center; }

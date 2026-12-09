@@ -1,16 +1,16 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { DocBody, DocSidebar, DocTitle, type DocPageData } from '@/components/docs/doc-pane';
-import { DocTree, flattenTree, useCollapsedFolders, type TreeRow } from '@/components/docs/doc-tree';
+import { DocTree, flattenTree, treeRowId, useCollapsedFolders, type TreeRow } from '@/components/docs/doc-tree';
 import AppLayout from '@/layouts/app-layout';
 import { copyText } from '@/lib/clipboard';
 import { createDoc, createFolder, docUrl, renameFolder, trashDoc, trashFolder } from '@/lib/docs';
-import { projectMenu } from '@/lib/projects';
+import { projectMenu, setSubprojectDocs } from '@/lib/projects';
 import { useShortcuts } from '@/lib/shortcuts';
 import { useCreateHere } from '@/lib/use-create-here';
 import type { Doc, DocTreeData, Project } from '@/types';
 import { EmptyState } from '@/ui/data';
-import { ContextMenu } from '@/ui/menu';
+import { ContextMenu, DropdownMenu } from '@/ui/menu';
 import { Tabs, ViewHeader } from '@/ui/navigation';
 import { Button, IconButton, LabelDot } from '@/ui/primitives';
 
@@ -25,10 +25,12 @@ const RELOAD = ['openDoc', 'tree'];
 
 /** Project tab "Docs": folder tree on the left, the open doc next to it. */
 export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: ProjectDocsProps) {
+    const { projects = [] } = usePage().props;
+    const hasSubprojects = projects.some((item) => item.parent_id === project.id);
     const { collapsed, toggle } = useCollapsedFolders();
     const [cursorId, setCursorId] = useState<string | null>(openDoc?.doc.id ?? null);
     const [renamingId, setRenamingId] = useState<string | null>(null);
-    const rows = flattenTree(tree, collapsed);
+    const rows = flattenTree(tree, collapsed, project.id);
     const index = rows.findIndex((row) => rowId(row) === cursorId);
     const cursor: TreeRow | undefined = rows[index];
     const base = `/projects/${project.id}/docs`;
@@ -37,8 +39,9 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
         setCursorId(doc?.id ?? cursorId);
         router.visit(doc ? `${base}?doc=${doc.id}` : base, { preserveState: true, preserveScroll: true, only: ['openDoc', 'tree'] });
     };
-    const containerFolderId = cursor ? (cursor.kind === 'folder' ? cursor.folder.id : cursor.doc.folder_id) : null;
-    const newDoc = (folderId: string | null = containerFolderId) => createDoc({ project_id: project.id, folder_id: folderId }, (id) => openDocument({ id }));
+    const containerFolderId = cursor?.kind === 'folder' ? cursor.folder.id : cursor?.kind === 'doc' ? cursor.doc.folder_id : null;
+    const containerProjectId = cursor?.kind === 'project' ? cursor.project.project_id : cursor?.kind === 'folder' ? cursor.folder.project_id : cursor?.kind === 'doc' ? cursor.doc.project_id : project.id;
+    const newDoc = (folderId: string | null = containerFolderId) => createDoc({ project_id: folderId ? undefined : containerProjectId, folder_id: folderId }, (id) => openDocument({ id }));
 
     useCreateHere(() => newDoc());
 
@@ -57,9 +60,9 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
             label: 'Ordner aufklappen',
             group: 'Docs-Baum',
             run: () => {
-                if (cursor?.kind === 'folder') {
-                    if (collapsed.has(cursor.folder.id)) {
-                        toggle(cursor.folder.id, false);
+                if (cursor && cursor.kind !== 'doc') {
+                    if (collapsed.has(rowId(cursor))) {
+                        toggle(rowId(cursor), false);
                     } else {
                         move(1);
                     }
@@ -72,18 +75,18 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
             label: 'Ordner zuklappen',
             group: 'Docs-Baum',
             run: () => {
-                if (cursor?.kind === 'folder' && !collapsed.has(cursor.folder.id)) {
-                    toggle(cursor.folder.id, true);
-                } else {
-                    const parentId = cursor?.kind === 'folder' ? cursor.folder.parent_id : cursor?.doc.folder_id;
+                if (cursor && cursor.kind !== 'doc' && !collapsed.has(rowId(cursor))) {
+                    toggle(rowId(cursor), true);
+                } else if (cursor && cursor.kind !== 'project') {
+                    const parentId = cursor.kind === 'folder' ? cursor.folder.parent_id : cursor.doc.folder_id;
                     if (parentId) {
                         setCursorId(parentId);
                     }
                 }
             },
         },
-        { id: 'tree-open', keys: 'enter', label: 'Öffnen', group: 'Docs-Baum', run: () => cursor && (cursor.kind === 'folder' ? toggle(cursor.folder.id) : openDocument(cursor.doc)) },
-        { id: 'tree-rename', keys: 'f2', label: 'Umbenennen', group: 'Docs-Baum', run: () => cursor && (cursor.kind === 'folder' ? renameFolder(cursor.folder) : setRenamingId(cursor.doc.id)) },
+        { id: 'tree-open', keys: 'enter', label: 'Öffnen', group: 'Docs-Baum', run: () => cursor && (cursor.kind === 'doc' ? openDocument(cursor.doc) : toggle(rowId(cursor))) },
+        { id: 'tree-rename', keys: 'f2', label: 'Umbenennen', group: 'Docs-Baum', run: () => cursor && (cursor.kind === 'folder' ? renameFolder(cursor.folder) : cursor.kind === 'doc' && setRenamingId(cursor.doc.id)) },
         { id: 'tree-copy-link', keys: 'shift+c', label: 'Link kopieren', group: 'Docs-Baum', run: () => cursor?.kind === 'doc' && copyText(new URL(docUrl(cursor.doc), window.location.origin).toString(), 'Link kopiert') },
         {
             id: 'tree-delete',
@@ -91,7 +94,7 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
             label: 'In den Papierkorb',
             group: 'Docs-Baum',
             run: () => {
-                if (!cursor) {
+                if (!cursor || cursor.kind === 'project') {
                     return;
                 }
                 move(1);
@@ -125,7 +128,14 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
                 lead={project.emoji ? undefined : <LabelDot color={project.color} size={10} />}
                 actions={
                     <>
-                        <IconButton icon="folder-plus" label="Neuer Ordner" size="sm" onClick={() => createFolder({ project_id: project.id, parent_id: containerFolderId })} />
+                        {hasSubprojects && (
+                            <DropdownMenu
+                                align="end"
+                                items={[{ label: 'Docs von Unterprojekten einblenden', checked: project.include_subproject_docs, onSelect: () => setSubprojectDocs(project, !project.include_subproject_docs) }]}
+                                trigger={<IconButton icon="sliders-horizontal" label="Anzeige" size="sm" />}
+                            />
+                        )}
+                        <IconButton icon="folder-plus" label="Neuer Ordner" size="sm" onClick={() => createFolder(containerFolderId ? { parent_id: containerFolderId } : { project_id: containerProjectId })} />
                         <Button size="sm" variant="primary" icon="plus" shortcut="C" onClick={() => newDoc()}>
                             Neuer Doc
                         </Button>
@@ -176,6 +186,4 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
     );
 }
 
-function rowId(row: TreeRow): string {
-    return row.kind === 'folder' ? row.folder.id : row.doc.id;
-}
+const rowId = treeRowId;

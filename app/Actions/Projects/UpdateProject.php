@@ -12,7 +12,7 @@ class UpdateProject
     /**
      * Rename the project or change its emoji or color.
      *
-     * @param  array{name?: string, emoji?: string|null, color?: string}  $input
+     * @param  array{name?: string, emoji?: string|null, color?: string, include_subproject_docs?: bool}  $input
      */
     public function handle(Actor $actor, Project $project, array $input): Project
     {

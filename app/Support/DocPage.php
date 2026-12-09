@@ -52,7 +52,7 @@ final class DocPage
         $openDocId = is_string($openDocId) && $openDocId !== '' ? $openDocId : null;
 
         return [
-            'tree' => Inertia::live(fn () => self::tree($user, $project->id), on: EntityChanged::NAME, channel: new PrivateChannel('projects.'.$project->id), throttle: 250),
+            'tree' => Inertia::live(fn () => DocTreeBuilder::for($user, $project), on: EntityChanged::NAME, channel: new PrivateChannel('projects.'.$project->id), throttle: 250),
             'openDoc' => Inertia::live(fn () => $openDocId ? self::doc($user, $openDocId) : null, on: EntityChanged::NAME, channel: new PrivateChannel('users.'.$user->id), throttle: 500),
         ];
     }

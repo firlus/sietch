@@ -25,6 +25,7 @@ export type Project = {
     emoji: string | null;
     /** A label color key or a custom "#rrggbb" value. */
     color: string;
+    include_subproject_docs: boolean;
     position: number;
     archived_at: string | null;
     open_task_count: number;
@@ -56,8 +57,11 @@ export type DocFolder = {
     position: number;
 };
 
-/** Folders and docs of one project root (or the inbox), flat. */
-export type DocTreeData = { folders: DocFolder[]; docs: Doc[] };
+/** A subproject shown as a folder in its parent's docs tree. */
+export type DocProjectFolder = { id: string; project_id: string; parent_project_id: string; name: string; emoji: string | null; color: string; position: number };
+
+/** Folders and docs of one project root (or the inbox), flat; `projects` are subproject folders. */
+export type DocTreeData = { folders: DocFolder[]; docs: Doc[]; projects?: DocProjectFolder[] };
 
 /** A linkable entity as presented by App\Support\Entities::present(). */
 export type EntityRef = {
