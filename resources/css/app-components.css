@@ -356,3 +356,16 @@
 /* Sidebar: shortcut right-aligned in the search button, trash next to settings */
 .sx-side-search > .sx-kbd-group { flex: none; margin-left: auto; }
 .sx-side-bottom-actions { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Live preview: lists, code fences, images, tables */
+.sx-editor .cm-list-bullet { display: inline-block; width: 1ch; color: var(--text-tertiary); text-align: center; }
+.sx-editor .cm-list-number { color: var(--text-tertiary); }
+.sx-editor .cm-codeblock-first { border-top-left-radius: var(--radius-sm); border-top-right-radius: var(--radius-sm); padding-top: var(--space-4); }
+.sx-editor .cm-codeblock-last { border-bottom-left-radius: var(--radius-sm); border-bottom-right-radius: var(--radius-sm); padding-bottom: var(--space-4); }
+.sx-editor .cm-codeblock-fence { line-height: 12px; font-size: 0; text-align: right; }
+.sx-editor .cm-codeblock-language { font-family: var(--font-sans); font-size: 11px; line-height: 12px; color: var(--text-tertiary); }
+.sx-editor .cm-image { display: block; max-width: 100%; max-height: 480px; margin: var(--space-4) 0; border-radius: var(--radius-sm); }
+.sx-editor .cm-table-widget { overflow-x: auto; padding: var(--space-4) 0; cursor: text; }
+.sx-editor .cm-table-widget table { border-collapse: collapse; font-size: .95em; }
+.sx-editor .cm-table-widget th, .sx-editor .cm-table-widget td { border: 1px solid var(--border-strong); padding: var(--space-4) var(--space-8); }
+.sx-editor .cm-table-widget th { background: var(--bg-inset); font-weight: 600; }
