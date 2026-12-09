@@ -9,6 +9,7 @@ use App\Http\Resources\TagResource;
 use App\Models\InstanceSetting;
 use App\Models\Project;
 use App\Models\Tag;
+use App\Support\InboxSections;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -53,6 +54,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'projects' => $request->user() ? $this->projects($request) : [],
             'tags' => $request->user() ? $this->tags($request) : [],
+            'inboxCount' => $request->user() ? $this->inboxCount($request) : 0,
             'instance' => fn () => [
                 'registrationOpen' => ! InstanceSetting::needsSetup() && InstanceSetting::current()->registration_open,
             ],
@@ -71,6 +73,16 @@ class HandleInertiaRequests extends Middleware
                 ->withCount(['tasks as open_task_count' => fn ($query) => $query->whereIn('status', TaskStatus::openValues())])
                 ->get()
         )->resolve(), on: EntityChanged::NAME, channel: new PrivateChannel('users.'.$user->id), throttle: 500);
+    }
+
+    /**
+     * Entries without a project across all entity types, for the sidebar's "Eingang".
+     */
+    private function inboxCount(Request $request): LiveProp
+    {
+        $user = $request->user();
+
+        return Inertia::live(fn () => array_sum(InboxSections::counts($user)), on: EntityChanged::NAME, channel: new PrivateChannel('users.'.$user->id), throttle: 500);
     }
 
     private function tags(Request $request): LiveProp

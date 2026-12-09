@@ -57,7 +57,7 @@ export type DocFolder = {
 };
 
 /** A subproject shown as a folder in its parent's docs tree. */
-export type DocProjectFolder = { id: string; project_id: string; parent_project_id: string; name: string; emoji: string | null; color: string; position: number };
+export type DocProjectFolder = { id: string; project_id: string; parent_project_id: string | null; name: string; emoji: string | null; color: string; position: number };
 
 /** Folders and docs of one project root (or the inbox), flat; `projects` are subproject folders. */
 export type DocTreeData = { folders: DocFolder[]; docs: Doc[]; projects?: DocProjectFolder[] };
@@ -140,6 +140,7 @@ export type SharedProps = {
     /** Only present inside the authenticated workspace. */
     projects?: Project[];
     tags?: Tag[];
+    inboxCount?: number;
 };
 
 declare module '@inertiajs/core' {

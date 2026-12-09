@@ -193,12 +193,13 @@ export function AppSidebar() {
             <div className="sx-side-scroll">
                 <div className="sx-side-section">
                     <SidebarItem href="/" icon="house" label="Übersicht" active={isActive(url, '/', true)} shortcut="G H" prefetch />
-                    <SidebarItem href="/tasks/inbox" icon="inbox" label="Eingang" active={isActive(url, '/tasks/inbox')} shortcut="G I" prefetch />
+                    <SidebarItem href="/inbox" icon="inbox" label="Eingang" count={props.inboxCount} active={isActive(url, '/inbox')} shortcut="G I" prefetch />
                 </div>
                 <div className="sx-side-section">
                     <div className="sx-side-section-label">
                         <span>Aufgaben</span>
                     </div>
+                    <SidebarItem href="/tasks/inbox" icon="inbox" label="Eingang" active={isActive(url, '/tasks/inbox')} prefetch />
                     <SidebarItem href="/tasks/today" icon="calendar" label="Heute" active={isActive(url, '/tasks/today')} shortcut="G T" prefetch />
                     <SidebarItem href="/tasks/upcoming" icon="calendar-days" label="Demnächst" active={isActive(url, '/tasks/upcoming')} shortcut="G U" prefetch />
                     <SidebarItem href="/tasks/all" icon="list-todo" label="Alle Aufgaben" active={isActive(url, '/tasks/all')} shortcut="G A" prefetch />
@@ -208,7 +209,8 @@ export function AppSidebar() {
                     <div className="sx-side-section-label">
                         <span>Docs</span>
                     </div>
-                    <SidebarItem href="/docs" icon="notebook" label="Docs" active={isActive(url, '/docs')} shortcut="G N" prefetch />
+                    <SidebarItem href="/docs/inbox" icon="inbox" label="Eingang" active={isActive(url, '/docs/inbox')} prefetch />
+                    <SidebarItem href="/docs" icon="notebook" label="Docs" active={isActive(url, '/docs') && !isActive(url, '/docs/inbox')} shortcut="G N" prefetch />
                 </div>
                 <div className="sx-side-section" ref={rootDrop.setNodeRef}>
                     <div className={cx('sx-side-section-label', rootDrop.zone && 'is-drop-target')}>

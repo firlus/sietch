@@ -7,7 +7,8 @@ import { setUi } from '@/lib/ui-store';
 import type { Task } from '@/types';
 import { EmptyState, ListRow, Widget } from '@/ui/data';
 import { ContextMenu } from '@/ui/menu';
-import { LabelDot, PriorityIcon, StatusIcon } from '@/ui/primitives';
+import { Icon, LabelDot, PriorityIcon, StatusIcon } from '@/ui/primitives';
+import type { IconName } from '@/ui/icons';
 import { DueLabel, TaskMeta } from '@/components/tasks/task-row';
 
 type Dashboard = {
@@ -15,9 +16,15 @@ type Dashboard = {
     upcoming: Task[];
     overdueCount: number;
     dueTodayCount: number;
-    inboxCount: number;
+    inbox: { task: number; doc: number };
     projects: Array<{ id: string; name: string; emoji: string | null; color: string; open: number; done: number }>;
 };
+
+/** Inbox entries per entity type; a new type adds one entry. */
+const INBOX_TYPES: Array<{ key: keyof Dashboard['inbox']; label: string; icon: IconName; href: string }> = [
+    { key: 'task', label: 'Aufgaben', icon: 'circle-check', href: '/tasks/inbox' },
+    { key: 'doc', label: 'Docs und Ordner', icon: 'notebook', href: '/docs/inbox' },
+];
 
 function DashboardTask({ task }: { task: Task }) {
     const { projects = [], tags = [] } = usePage().props;
@@ -47,12 +54,13 @@ function DashboardTask({ task }: { task: Task }) {
 export default function Home({ dashboard }: { dashboard: Dashboard }) {
     const { auth } = usePage().props;
     const name = auth.user?.name ?? '';
+    const inboxTotal = dashboard.inbox.task + dashboard.inbox.doc;
     const summary = [
         dashboard.dueTodayCount ? <Link key="today" href="/tasks/today">{dashboard.dueTodayCount === 1 ? '1 Aufgabe' : `${dashboard.dueTodayCount} Aufgaben`} heute fällig</Link> : null,
         dashboard.overdueCount ? <Link key="overdue" href="/tasks/today" className="sx-danger-link">{dashboard.overdueCount} überfällig</Link> : null,
-        dashboard.inboxCount ? <Link key="inbox" href="/tasks/inbox">{dashboard.inboxCount} im Eingang</Link> : null,
+        inboxTotal ? <Link key="inbox" href="/inbox">{inboxTotal} im Eingang</Link> : null,
     ].filter(Boolean);
-    const hasAnything = dashboard.due.length || dashboard.upcoming.length || dashboard.projects.length || dashboard.inboxCount;
+    const hasAnything = dashboard.due.length || dashboard.upcoming.length || dashboard.projects.length || inboxTotal;
 
     return (
         <AppLayout title="Übersicht">
@@ -82,6 +90,17 @@ export default function Home({ dashboard }: { dashboard: Dashboard }) {
                         <Widget title="Nächste 7 Tage" icon="calendar-days" count={dashboard.upcoming.length} action="Alle" actionShortcut="g u" onAction={() => router.visit('/tasks/upcoming')}>
                             {dashboard.upcoming.length ? dashboard.upcoming.map((task) => <DashboardTask key={task.id} task={task} />) : <p className="sx-muted small sx-widget-empty">Die nächste Woche ist frei.</p>}
                         </Widget>
+                        {inboxTotal > 0 && (
+                            <Widget title="Eingang" icon="inbox" count={inboxTotal} action="Öffnen" actionShortcut="g i" onAction={() => router.visit('/inbox')} span={2}>
+                                {INBOX_TYPES.filter((type) => dashboard.inbox[type.key] > 0).map((type) => (
+                                    <Link key={type.key} href={type.href} className="sx-mini-row">
+                                        <Icon name={type.icon} size={14} />
+                                        <span className="sx-mini-title">{type.label}</span>
+                                        <span className="sx-muted small">{dashboard.inbox[type.key]} ohne Projekt</span>
+                                    </Link>
+                                ))}
+                            </Widget>
+                        )}
                         <Widget title="Projekte" icon="folder-kanban" count={dashboard.projects.length} span={2} action="Neues Projekt" onAction={() => setUi({ projectDialog: {} })}>
                             {dashboard.projects.length ? (
                                 dashboard.projects.map((project) => {

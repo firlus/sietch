@@ -69,7 +69,7 @@ export function CommandPalette() {
     const open = useUi((state) => state.palette.open);
     const initialQuery = useUi((state) => state.palette.query);
     const linkFrom = useUi((state) => state.palette.linkFrom);
-    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null; doc?: { doc: { id: string } } | null; openDoc?: { doc: { id: string } } | null; project?: Project; recent?: Doc[]; tree?: { docs: Doc[] }; inbox?: { docs: Doc[] } }>();
+    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null; openDoc?: { doc: { id: string } } | null; project?: Project; recent?: Doc[]; tree?: { docs: Doc[] } }>();
     const [selected, setSelected] = useState('');
     const [entities, setEntities] = useState<EntityRef[]>([]);
     const projects = props.projects ?? [];
@@ -143,7 +143,7 @@ export function CommandPalette() {
     }, [open, linkFrom, input]);
 
     const close = () => setUi({ palette: { open: false } });
-    const currentEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.doc ? { type: 'doc', id: props.doc.doc.id } : props.openDoc ? { type: 'doc', id: props.openDoc.doc.id } : null;
+    const currentEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.openDoc ? { type: 'doc', id: props.openDoc.doc.id } : null;
     const createContext = useNewEntityContext();
     const go = (href: string) => () => router.visit(href);
 
@@ -165,7 +165,9 @@ export function CommandPalette() {
         return [
             ...newEntityActions(createContext).map((action) => command(action.id, action.command, action.icon, action.run, action.shortcut, action.keywords)),
             command('home', 'Zur Übersicht', 'house', go('/'), 'G H', 'dashboard start'),
-            command('inbox', 'Zum Eingang', 'inbox', go('/tasks/inbox'), 'G I'),
+            command('inbox', 'Zum Eingang', 'inbox', go('/inbox'), 'G I', 'ohne projekt'),
+            command('task-inbox', 'Aufgaben-Eingang', 'inbox', go('/tasks/inbox'), undefined, 'aufgaben ohne projekt'),
+            command('doc-inbox', 'Docs-Eingang', 'inbox', go('/docs/inbox'), undefined, 'docs ordner ohne projekt'),
             command('today', 'Heute fällig', 'calendar', go('/tasks/today'), 'G T', 'aufgaben'),
             command('upcoming', 'Demnächst', 'calendar-days', go('/tasks/upcoming'), 'G U', 'woche'),
             command('all', 'Alle Aufgaben', 'list-todo', go('/tasks/all'), 'G A'),
@@ -221,7 +223,7 @@ export function CommandPalette() {
     const match = (item: Item) => !needle || `${item.title} ${item.sub ?? ''} ${item.keywords ?? ''}`.toLowerCase().includes(needle);
     const localTasks = (props.tasks ?? []).filter((task) => !task.id.startsWith('draft-')).map(taskItem).filter(match);
     const knownDocs = new Map<string, Doc>();
-    [...(props.recent ?? []), ...(props.tree?.docs ?? []), ...(props.inbox?.docs ?? [])].forEach((doc) => knownDocs.set(doc.id, doc));
+    [...(props.recent ?? []), ...(props.tree?.docs ?? [])].forEach((doc) => knownDocs.set(doc.id, doc));
     const localDocs = [...knownDocs.values()].map(docItem).filter(match);
     const localIds = new Set([...localTasks, ...localDocs].map((item) => item.id));
     const remoteDocs = remote.filter((entity) => entity.type === 'doc').map(entityItem).filter((item) => !localIds.has(item.id));

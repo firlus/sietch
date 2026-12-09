@@ -7,6 +7,7 @@ use App\Events\EntityChanged;
 use App\Http\Resources\TaskResource;
 use App\Models\Project;
 use App\Models\Task;
+use App\Support\InboxSections;
 use App\Support\TaskFilters;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class HomeController extends Controller
                     'due' => TaskResource::collection($due)->resolve(),
                     'overdueCount' => Task::query()->ownedBy($user)->open()->whereDate('due_date', '<', $today)->count(),
                     'dueTodayCount' => Task::query()->ownedBy($user)->open()->whereDate('due_date', $today)->count(),
-                    'inboxCount' => Task::query()->ownedBy($user)->open()->whereNull('project_id')->whereNull('parent_id')->count(),
+                    'inbox' => InboxSections::counts($user),
                     'upcoming' => TaskResource::collection($upcoming)->resolve(),
                     'projects' => $projects->all(),
                 ];

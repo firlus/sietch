@@ -32,7 +32,7 @@ const GLOBAL_SHORTCUTS: Shortcut[] = [
     { id: 'back', keys: 'mod+[', label: 'Zurück', group: 'Global', run: () => window.history.back() },
     { id: 'forward', keys: 'mod+]', label: 'Vor', group: 'Global', run: () => window.history.forward() },
     { id: 'go-home', keys: 'g h', label: 'Übersicht', group: 'Navigation', run: go('/') },
-    { id: 'go-inbox', keys: 'g i', label: 'Eingang', group: 'Navigation', run: go('/tasks/inbox') },
+    { id: 'go-inbox', keys: 'g i', label: 'Eingang', group: 'Navigation', run: go('/inbox') },
     { id: 'go-today', keys: 'g t', label: 'Heute', group: 'Navigation', run: go('/tasks/today') },
     { id: 'go-upcoming', keys: 'g u', label: 'Demnächst', group: 'Navigation', run: go('/tasks/upcoming') },
     { id: 'go-all', keys: 'g a', label: 'Alle Aufgaben', group: 'Navigation', run: go('/tasks/all') },
