@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Comment;
 use App\Models\Doc;
 use App\Models\DocFolder;
+use App\Models\Link;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Models\Task;
@@ -65,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
             'comment' => Comment::class,
             'doc' => Doc::class,
             'doc_folder' => DocFolder::class,
+            'link' => Link::class,
         ]);
     }
 }

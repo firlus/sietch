@@ -5,7 +5,10 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToProject;
 use App\Models\Concerns\HasActivity;
 use App\Models\Concerns\HasComments;
+use App\Models\Concerns\HasLinks;
 use App\Models\Concerns\HasTags;
+use App\Models\Contracts\Linkable;
+use App\Support\ProjectPaths;
 use Database\Factories\DocFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,10 +32,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property float $position
  */
 #[Fillable(['project_id', 'folder_id', 'title', 'body', 'position'])]
-class Doc extends Model
+class Doc extends Model implements Linkable
 {
     /** @use HasFactory<DocFactory> */
-    use BelongsToProject, HasActivity, HasComments, HasFactory, HasTags, HasUlids, SoftDeletes;
+    use BelongsToProject, HasActivity, HasComments, HasFactory, HasLinks, HasTags, HasUlids, SoftDeletes;
 
     public const TYPE = 'doc';
 
@@ -66,6 +69,36 @@ class Doc extends Model
     public function scopeOwnedBy(Builder $query, User|int $user): void
     {
         $query->where('user_id', $user instanceof User ? $user->id : $user);
+    }
+
+    public function linkType(): string
+    {
+        return self::TYPE;
+    }
+
+    public function linkTitle(): string
+    {
+        return $this->title;
+    }
+
+    public function linkSubtitle(): ?string
+    {
+        return ProjectPaths::path($this->user_id, $this->project_id);
+    }
+
+    public function linkUrl(): string
+    {
+        return '/docs/'.$this->id;
+    }
+
+    public function linkIcon(): string
+    {
+        return 'notebook';
+    }
+
+    public function linkIsClosed(): bool
+    {
+        return false;
     }
 
     /**

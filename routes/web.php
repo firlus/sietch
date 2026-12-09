@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DocController;
 use App\Http\Controllers\DocFolderController;
+use App\Http\Controllers\EntitySearchController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\SearchController;
@@ -30,6 +31,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', HomeController::class)->name('home');
     Route::get('search', SearchController::class)->name('search');
+    Route::get('entities/search', EntitySearchController::class)->name('entities.search');
 
     Route::get('tasks/{view?}', [TaskController::class, 'index'])->whereIn('view', ['inbox', 'today', 'upcoming', 'all'])->name('tasks.index');
     Route::post('tasks', [TaskController::class, 'store'])->name('tasks.store');

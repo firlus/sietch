@@ -8,7 +8,9 @@ use App\Enums\TaskStatus;
 use App\Models\Concerns\BelongsToProject;
 use App\Models\Concerns\HasActivity;
 use App\Models\Concerns\HasComments;
+use App\Models\Concerns\HasLinks;
 use App\Models\Concerns\HasTags;
+use App\Models\Contracts\Linkable;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,10 +47,10 @@ use Illuminate\Support\Carbon;
     'project_id', 'parent_id', 'title', 'description', 'status', 'priority', 'due_date', 'due_time', 'start_date',
     'duration_minutes', 'recurrence_rule', 'recurrence_mode', 'position', 'completed_at', 'canceled_at',
 ])]
-class Task extends Model
+class Task extends Model implements Linkable
 {
     /** @use HasFactory<TaskFactory> */
-    use BelongsToProject, HasActivity, HasComments, HasFactory, HasTags, HasUlids, SoftDeletes;
+    use BelongsToProject, HasActivity, HasComments, HasFactory, HasLinks, HasTags, HasUlids, SoftDeletes;
 
     public const KEY_PREFIX = 'TSK';
 
@@ -135,6 +137,36 @@ class Task extends Model
     public function isRecurring(): bool
     {
         return $this->recurrence_rule !== null && $this->recurrence_rule !== '';
+    }
+
+    public function linkType(): string
+    {
+        return 'task';
+    }
+
+    public function linkTitle(): string
+    {
+        return $this->title;
+    }
+
+    public function linkSubtitle(): ?string
+    {
+        return $this->key;
+    }
+
+    public function linkUrl(): string
+    {
+        return '/tasks/all?open='.$this->key;
+    }
+
+    public function linkIcon(): string
+    {
+        return 'circle-check';
+    }
+
+    public function linkIsClosed(): bool
+    {
+        return $this->status->isClosed();
     }
 
     /**

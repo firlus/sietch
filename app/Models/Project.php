@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLinks;
+use App\Models\Contracts\Linkable;
+use App\Support\ProjectPaths;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,10 +34,10 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $archived_at
  */
 #[Fillable(['parent_id', 'name', 'emoji', 'color', 'include_subproject_docs', 'position', 'archived_at'])]
-class Project extends Model
+class Project extends Model implements Linkable
 {
     /** @use HasFactory<ProjectFactory> */
-    use HasFactory, HasUlids, SoftDeletes;
+    use HasFactory, HasLinks, HasUlids, SoftDeletes;
 
     /**
      * @var array<string, mixed>
@@ -167,6 +170,42 @@ class Project extends Model
     public function containsProject(string $candidateId): bool
     {
         return DB::table('project_paths')->where('ancestor_id', $this->id)->where('descendant_id', $candidateId)->exists();
+    }
+
+    public function linkType(): string
+    {
+        return 'project';
+    }
+
+    public function linkTitle(): string
+    {
+        return $this->name;
+    }
+
+    public function linkSubtitle(): ?string
+    {
+        return ProjectPaths::path($this->user_id, $this->parent_id);
+    }
+
+    public function linkUrl(): string
+    {
+        return '/projects/'.$this->id;
+    }
+
+    public function linkIcon(): string
+    {
+        return 'folder-kanban';
+    }
+
+    public function linkIsClosed(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => ProjectPaths::flush());
+        static::deleted(fn () => ProjectPaths::flush());
     }
 
     /**
