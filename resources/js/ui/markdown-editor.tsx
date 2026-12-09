@@ -35,10 +35,6 @@ type MarkdownEditorProps = {
 };
 
 /**
- * Markdown editor with Obsidian-style live preview (CodeMirror 6). The value
- * stays plain markdown; saving (debounced, on blur) is up to the caller.
- */
-/**
  * Cursor and selection colours. CodeMirror injects its base theme unlayered, so it beats the
  * layered app CSS; `EditorView.theme` rules are unlayered too and more specific.
  */
@@ -50,6 +46,27 @@ const editorTheme = EditorView.theme({
     },
 });
 
+/**
+ * The editing behaviour every Sietch markdown editor shares (docs, descriptions, comments, mail
+ * drafts): markdown with list continuation, Tab indentation, live preview, mentions, theme.
+ * Variants differ only in typography and size.
+ */
+export function markdownExtensions({ mentionSearch = true }: { mentionSearch?: boolean } = {}): Extension[] {
+    return [
+        history(),
+        markdown({ base: markdownLanguage }),
+        EditorView.lineWrapping,
+        editorTheme,
+        mentionsField,
+        livePreview,
+        mentionSearch ? mentionCompletion() : [],
+    ];
+}
+
+/**
+ * Markdown editor with Obsidian-style live preview (CodeMirror 6). The value
+ * stays plain markdown; saving (debounced, on blur) is up to the caller.
+ */
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
     { value, onChange, onSave, onBlur, onFocus, onEscape, variant = 'inline', placeholder, autoFocus, mentions, mentionSearch = true, extensions = [], className, ariaLabel },
     ref,
@@ -97,7 +114,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                     return true;
                 },
             },
-            ...(variant === 'full' ? [indentWithTab] : []),
+            indentWithTab,
             ...historyKeymap,
             ...defaultKeymap,
         ]);
@@ -107,13 +124,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
             state: EditorState.create({
                 doc: value,
                 extensions: [
-                    history(),
-                    markdown({ base: markdownLanguage }),
-                    EditorView.lineWrapping,
-                    editorTheme,
-                    mentionsField,
-                    livePreview,
-                    mentionSearch ? mentionCompletion() : [],
+                    markdownExtensions({ mentionSearch }),
                     ...extensions,
                     editorKeymap,
                     placeholder ? placeholderExtension(placeholder) : [],
