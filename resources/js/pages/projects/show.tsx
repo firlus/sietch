@@ -1,9 +1,11 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { TaskViewHeader } from '@/components/tasks/task-view-header';
 import AppLayout from '@/layouts/app-layout';
+import { createDoc, docMenu, docUrl } from '@/lib/docs';
+import { formatTimestamp } from '@/lib/format';
 import { projectMenu } from '@/lib/projects';
 import { setUi } from '@/lib/ui-store';
-import type { Project, Task } from '@/types';
+import type { Doc, Project, Task } from '@/types';
 import { Widget } from '@/ui/data';
 import { ContextMenu, DropdownMenu } from '@/ui/menu';
 import { Tabs } from '@/ui/navigation';
@@ -12,7 +14,7 @@ import { DueLabel } from '@/components/tasks/task-row';
 import { setOpenTask, taskDetail, TaskWorkspace, type TaskPageProps } from '../tasks/index';
 
 type Overview = {
-    sections: Array<{ type: 'task'; label: string; open: number; done: number; overdue: number; items: Task[] }>;
+    sections: Array<{ type: 'task'; label: string; open: number; done: number; overdue: number; items: Task[] } | { type: 'doc'; label: string; count: number; items: Doc[] }>;
     subprojects: Array<Project & { open: number; done: number }>;
 };
 
@@ -38,6 +40,7 @@ export default function ProjectShow(props: TaskPageProps & { project: Project; o
     const { projects = [], tags = [] } = usePage().props;
     const { project, overview } = props;
     const tasks = overview.sections.find((section) => section.type === 'task');
+    const docs = overview.sections.find((section) => section.type === 'doc');
 
     const crumbs = [
         ...(props.breadcrumbs ?? []).map((crumb) => (
@@ -112,6 +115,23 @@ export default function ProjectShow(props: TaskPageProps & { project: Project; o
                             <p className="sx-muted small sx-widget-empty">Nichts fällig in den nächsten sieben Tagen.</p>
                         )}
                     </Widget>
+                    {docs && (
+                        <Widget title="Docs" icon="notebook" count={docs.count} action="Neuer Doc" onAction={() => createDoc({ project_id: project.id })}>
+                            {docs.items.length > 0 ? (
+                                docs.items.map((doc) => (
+                                    <ContextMenu key={doc.id} items={() => docMenu(doc, { projects, tags })}>
+                                        <button type="button" className="sx-mini-row" onClick={() => router.visit(docUrl(doc))}>
+                                            <Icon name="notebook" size={14} />
+                                            <span className="sx-mini-title">{doc.title}</span>
+                                            <span className="sx-muted small">{doc.project_id !== project.id ? doc.project_path : formatTimestamp(doc.updated_at)}</span>
+                                        </button>
+                                    </ContextMenu>
+                                ))
+                            ) : (
+                                <p className="sx-muted small sx-widget-empty">Noch keine Docs.</p>
+                            )}
+                        </Widget>
+                    )}
                     {overview.subprojects.length > 0 && (
                         <Widget title="Unterprojekte" icon="folder-kanban" count={overview.subprojects.length} span={2}>
                             {overview.subprojects.map((child) => (

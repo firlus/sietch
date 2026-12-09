@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Actions\Projects\CreateProject;
 use App\Actions\Projects\DeleteProject;
 use App\Actions\Projects\MoveProject;
+use App\Models\Doc;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Models\Task;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class ProjectTest extends TestCase
@@ -130,5 +132,19 @@ class ProjectTest extends TestCase
                 ->has('tasks', 2)
                 ->where('overview.sections.0.open', 2)
                 ->has('overview.subprojects', 1));
+    }
+
+    public function test_the_overview_has_a_docs_section_including_subprojects(): void
+    {
+        $user = $this->workspaceUser();
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $child = Project::factory()->childOf($project)->create();
+        $doc = Doc::factory()->inProject($child)->create();
+
+        $this->actingAs($user)->get("/projects/{$project->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('overview.sections.1.type', 'doc')
+                ->where('overview.sections.1.count', 1)
+                ->where('overview.sections.1.items.0.id', $doc->id));
     }
 }

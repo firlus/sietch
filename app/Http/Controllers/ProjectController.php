@@ -9,12 +9,15 @@ use App\Actions\Projects\MoveProject;
 use App\Actions\Projects\UpdateProject;
 use App\Enums\TaskStatus;
 use App\Events\EntityChanged;
+use App\Http\Resources\DocResource;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TaskResource;
+use App\Models\Doc;
 use App\Models\Project;
 use App\Models\Task;
 use App\Support\Actor;
 use App\Support\DocPage;
+use App\Support\ProjectPaths;
 use App\Support\TaskFilters;
 use App\Support\TaskListPage;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -147,6 +150,14 @@ class ProjectController extends Controller
                     'done' => $done,
                     'overdue' => (clone $tasks)->open()->whereDate('due_date', '<', $today)->count(),
                     'items' => TaskResource::collection($dueSoon)->resolve(),
+                ],
+                [
+                    'type' => 'doc',
+                    'label' => 'Docs',
+                    'count' => Doc::query()->inProject($project)->count(),
+                    'items' => Doc::query()->inProject($project)->with('tags:id')->latest('updated_at')->limit(6)->get()
+                        ->map(fn (Doc $doc) => [...DocResource::make($doc)->resolve(), 'project_path' => ProjectPaths::path($project->user_id, $doc->project_id)])
+                        ->all(),
                 ],
             ],
             'subprojects' => $subprojects->all(),
