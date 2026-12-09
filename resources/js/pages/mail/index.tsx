@@ -6,9 +6,10 @@ import { projectCrumbs } from '@/components/project-crumb';
 import { ProjectHeader } from '@/components/project-header';
 import AppLayout from '@/layouts/app-layout';
 import type { Project } from '@/types';
-import { setMailViewFilter, setOpenMail, type MailChanges, type MailFolder, type MailThread, type OpenMail } from '@/lib/mails';
+import { composeMail, replyTo, setMailViewFilter, setOpenMail, type MailChanges, type MailFolder, type MailThread, type OpenMail } from '@/lib/mails';
 import { Tabs, ViewHeader } from '@/ui/navigation';
-import { IconButton } from '@/ui/primitives';
+import { Button, IconButton } from '@/ui/primitives';
+import { useCreateHere } from '@/lib/use-create-here';
 
 type View = 'all' | 'inbox' | 'mailbox' | 'project';
 
@@ -64,8 +65,10 @@ export default function MailIndex(props: MailPageProps) {
     const title = project ? project.name : props.view === 'inbox' ? 'Mail-Eingang' : props.view === 'mailbox' ? (props.mailbox?.name ?? 'Postfach') : 'Alle Mails';
 
     useEffect(() => setMailViewFilter(leavesFolder(props.view, props.folder)), [props.view, props.folder]);
+    useCreateHere(() => composeMail({ mailbox_id: props.mailbox?.id, project_id: project?.id ?? null }));
 
-    const detail = props.openThread ? <MailReader key={props.openThread.mail.id} open={props.openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} /> : undefined;
+    const context = { reply: (thread: MailThread, mode: 'reply' | 'reply-all' | 'forward') => replyTo(thread.id, mode) };
+    const detail = props.openThread ? <MailReader key={props.openThread.mail.id} open={props.openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} context={context} /> : undefined;
 
     return (
         <AppLayout title={title} detail={detail}>
@@ -73,7 +76,14 @@ export default function MailIndex(props: MailPageProps) {
                 crumbs={project ? [...projectCrumbs(props.breadcrumbs ?? [], project), 'Mails'] : ['Mail', title]}
                 icon={project ? undefined : props.view === 'inbox' ? 'inbox' : 'mail'}
                 count={props.threads.data.length}
-                actions={props.mailbox && <IconButton icon="refresh-cw" label={props.mailbox.last_error ? `Fehler: ${props.mailbox.last_error}` : 'Jetzt abrufen'} size="sm" onClick={() => router.post(`/mailboxes/${props.mailbox!.id}/sync`, {}, { preserveScroll: true, preserveState: true })} />}
+                actions={
+                    <>
+                        <Button size="sm" variant="ghost" icon="square-pen" shortcut="C" onClick={() => composeMail({ mailbox_id: props.mailbox?.id, project_id: project?.id ?? null })}>
+                            Neue Mail
+                        </Button>
+                        {props.mailbox && <IconButton icon="refresh-cw" label={props.mailbox.last_error ? `Fehler: ${props.mailbox.last_error}` : 'Jetzt abrufen'} size="sm" onClick={() => router.post(`/mailboxes/${props.mailbox!.id}/sync`, {}, { preserveScroll: true, preserveState: true })} />}
+                    </>
+                }
             >
                 <Tabs value={props.folder} tabs={(['inbox', 'archive', 'sent'] as MailFolder[]).map((folder) => ({ value: folder, label: FOLDER_LABELS[folder], href: folderHref(page.url, folder) }))} />
             </ViewHeader>
@@ -89,6 +99,7 @@ export default function MailIndex(props: MailPageProps) {
                 onClose={() => setOpenMail(null)}
                 empty={EMPTY[props.folder]}
                 onLoadMore={() => loadMore(props.limit)}
+                context={context}
             />
         </AppLayout>
     );

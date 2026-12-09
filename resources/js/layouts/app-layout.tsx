@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
 import { CommandPalette } from '@/components/command-palette';
+import { ComposeDialog } from '@/components/mail/compose-dialog';
 import { DatePickerDialog } from '@/components/date-picker-dialog';
 import { FolderDialog } from '@/components/folder-dialog';
 import { DeleteProjectDialog } from '@/components/delete-project-dialog';
@@ -75,6 +76,7 @@ export default function AppLayout({ title, children, detail }: { title: string; 
                 <DatePickerDialog />
                 <NewTaskDialog />
                 <FolderDialog />
+                <ComposeDialog />
                 <ToastHost />
             </DndProvider>
         </TooltipProvider>

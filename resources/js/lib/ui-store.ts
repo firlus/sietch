@@ -3,6 +3,18 @@ import type { EntityType, Project, Task } from '@/types';
 
 export type LinkSource = { type: EntityType; id: string; title: string };
 
+export type ComposeDraft = {
+    mailbox_id?: string;
+    to: string[];
+    cc: string[];
+    bcc: string[];
+    subject: string;
+    body: string;
+    reply_to_id?: string | null;
+    forward_id?: string | null;
+    project_id?: string | null;
+};
+
 /**
  * State of the app-wide overlays, so any component (a context menu, a
  * shortcut, the palette) can open them.
@@ -16,6 +28,8 @@ export type UiState = {
     deleteProject: Project | null;
     newTask: { defaults: Record<string, unknown> } | null;
     folderDialog: { defaults?: { project_id?: string | null; parent_id?: string | null }; folder?: { id: string; name: string } } | null;
+    /** The compose dialog: a new mail, reply or forward. */
+    compose: ComposeDraft | null;
     /** What C ("Neu im aktuellen Bereich") creates; pages like Docs set it. */
     createHere: (() => void) | null;
     sidebarCollapsed: boolean;
@@ -29,6 +43,7 @@ let state: UiState = {
     deleteProject: null,
     newTask: null,
     folderDialog: null,
+    compose: null,
     createHere: null,
     sidebarCollapsed: false,
 };

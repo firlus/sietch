@@ -409,3 +409,22 @@
 .sx-mail-attachment-size { color: var(--text-tertiary); }
 .sx-mail-actions { display: flex; gap: var(--space-4); flex-wrap: wrap; }
 .sx-prop-text { font-size: 12px; padding: 0 var(--space-8); line-height: var(--control-sm); overflow-wrap: anywhere; color: var(--text-primary); }
+
+/* Compose */
+.sx-compose { display: flex; flex-direction: column; gap: var(--space-8); }
+.sx-compose-row { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
+.sx-compose-label { width: 40px; flex: none; font-size: 12px; color: var(--text-tertiary); }
+.sx-compose-copies { align-self: flex-start; margin-left: 48px; font: inherit; font-size: 12px; color: var(--text-secondary); background: none; border: 0; padding: 0; cursor: pointer; }
+.sx-compose-copies:hover { color: var(--text-primary); }
+.sx-compose-body { min-height: 220px; max-height: 50vh; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: var(--space-8); }
+.sx-recipients { position: relative; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; min-height: var(--control-md); padding: 2px var(--space-6); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.sx-recipients:focus-within { border-color: var(--accent); }
+.sx-recipient { display: inline-flex; align-items: center; gap: var(--space-4); height: 22px; padding: 0 var(--space-4) 0 var(--space-8); border-radius: var(--radius-full); background: var(--bg-active); font-size: 12px; }
+.sx-recipient button, .sx-recipient-x { display: inline-flex; border: 0; background: none; color: var(--text-tertiary); cursor: pointer; padding: 2px; }
+.sx-recipient-input { flex: 1; min-width: 140px; border: 0; outline: 0; background: none; font: inherit; color: var(--text-primary); height: 26px; }
+.sx-recipient-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: var(--z-popover); display: flex; flex-direction: column; padding: var(--space-4); border-radius: var(--radius-md); background: var(--bg-overlay); box-shadow: var(--shadow-popover); }
+.sx-recipient-menu button { text-align: left; font: inherit; font-size: 13px; padding: var(--space-6) var(--space-8); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
+.sx-recipient-menu button b { color: var(--text-primary); font-weight: 500; }
+.sx-recipient-menu button.is-active, .sx-recipient-menu button:hover { background: var(--bg-hover); }
+.sx-mail-failed { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); border-radius: var(--radius-md); background: var(--bg-inset); color: var(--danger); font-size: 12px; }
+.sx-mail-failed .sx-grow { flex: 1; }

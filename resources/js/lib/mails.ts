@@ -3,6 +3,7 @@ import type { Errors, OptimisticCallback } from '@inertiajs/core';
 import type { LinkedEntity, MentionMap } from '@/types';
 import type { Activity } from '@/lib/activity-text';
 import { toast } from '@/ui/overlays';
+import { getUi, setUi, type ComposeDraft } from './ui-store';
 import { pushUndo } from './undo';
 
 /**
@@ -41,6 +42,8 @@ export type MailMessage = {
     date: string | null;
     mailbox: { id: string; name: string; email: string } | null;
     direction: 'in' | 'out';
+    send_status: 'queued' | 'sending' | 'sent' | 'failed' | null;
+    send_error: string | null;
     is_read: boolean;
     message_id: string | null;
     snippet: string | null;
@@ -211,4 +214,84 @@ export function formatBytes(bytes: number): string {
     }
 
     return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}
+
+const DRAFT_KEY = 'sietch.mail-draft.';
+
+function draftKey(draft: Partial<ComposeDraft>): string {
+    return DRAFT_KEY + (draft.reply_to_id ?? draft.forward_id ?? 'new');
+}
+
+/** A draft kept in localStorage until it is sent or discarded (no server-side drafts in v0.5.0). */
+export function savedDraft(draft: Partial<ComposeDraft>): ComposeDraft | null {
+    try {
+        const raw = window.localStorage.getItem(draftKey(draft));
+
+        return raw ? (JSON.parse(raw) as ComposeDraft) : null;
+    } catch {
+        return null;
+    }
+}
+
+export function saveDraft(draft: ComposeDraft): void {
+    try {
+        window.localStorage.setItem(draftKey(draft), JSON.stringify(draft));
+    } catch {
+        // Storage full or disabled: the draft only lives in the dialog.
+    }
+}
+
+export function discardDraft(draft: Partial<ComposeDraft>): void {
+    window.localStorage.removeItem(draftKey(draft));
+}
+
+/** Open the compose dialog for a new mail (restoring an unsent draft). */
+export function composeMail(defaults: Partial<ComposeDraft> = {}): void {
+    const empty: ComposeDraft = { to: [], cc: [], bcc: [], subject: '', body: '', ...defaults };
+    setUi({ compose: savedDraft(empty) ?? empty });
+}
+
+/** Open the compose dialog as reply, reply-all or forward of a mail. */
+export function replyTo(mailId: string, mode: 'reply' | 'reply-all' | 'forward'): void {
+    fetch(`/mails/${mailId}/draft?mode=${mode}`, { headers: { Accept: 'application/json' } })
+        .then((response) => (response.ok ? response.json() : Promise.reject(response)))
+        .then((draft: ComposeDraft) => {
+            const saved = savedDraft(draft);
+            setUi({ compose: saved && mode !== 'forward' ? saved : draft });
+        })
+        .catch(() => toast({ tone: 'danger', title: 'Entwurf konnte nicht geladen werden' }));
+}
+
+/** Send the draft; the toast offers undo while the server waits. */
+export function sendMail(draft: ComposeDraft, files: File[], { onError, onSent }: { onError: (errors: Errors) => void; onSent: () => void }): void {
+    router.post('/mails/send', { ...draft, files }, {
+        ...baseOptions,
+        forceFormData: true,
+        onError,
+        onSuccess: (page) => {
+            const id = (page.flash as { created?: string } | undefined)?.created;
+            discardDraft(draft);
+            onSent();
+            if (!id) {
+                return;
+            }
+            toast({
+                title: 'Mail wird gesendet',
+                description: 'Du kannst sie noch 10 Sekunden zurückholen.',
+                icon: 'send',
+                action: 'Rückgängig',
+                onAction: () =>
+                    router.delete(`/mails/${id}/send`, {
+                        ...baseOptions,
+                        onSuccess: (next) => {
+                            const restored = (next.flash as { draft?: Omit<ComposeDraft, 'reply_to_id'> } | undefined)?.draft;
+                            if (restored && !getUi().compose) {
+                                setUi({ compose: { ...draft, ...restored } });
+                                toast({ title: 'Senden abgebrochen', description: 'Der Entwurf ist wieder offen.' });
+                            }
+                        },
+                    }),
+            });
+        },
+    });
 }

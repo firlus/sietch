@@ -11,7 +11,7 @@ import { rememberEntity } from '@/lib/recent';
 import type { Project, Tag } from '@/types';
 import { PropertyList, PropertyPill } from '@/ui/data';
 import { DropdownMenu } from '@/ui/menu';
-import { cx, Icon, IconButton, LabelDot } from '@/ui/primitives';
+import { Button, cx, Icon, IconButton, LabelDot } from '@/ui/primitives';
 import { MailBody } from './mail-body';
 
 /** The open conversation as a list thread, so the shared actions work on it. */
@@ -64,6 +64,16 @@ function Message({ message, collapsed, onToggle, single }: { message: MailMessag
                     <span className="sx-mail-msg-date">{message.date ? formatDateTime(message.date) : ''}</span>
                 </div>
             )}
+            {message.send_status === 'failed' && (
+                <div className="sx-mail-failed">
+                    <Icon name="circle-alert" size={14} />
+                    <span className="sx-grow">Nicht gesendet: {message.send_error}</span>
+                    <Button size="sm" variant="ghost" icon="refresh-cw" onClick={() => router.post(`/mails/${message.id}/retry`, {}, { preserveScroll: true, preserveState: true, only: ['openThread', 'threads'] })}>
+                        Erneut senden
+                    </Button>
+                </div>
+            )}
+            {(message.send_status === 'queued' || message.send_status === 'sending') && <div className="sx-muted small">Wird gesendet …</div>}
             <MailBody message={message} />
             {message.attachments.length > 0 && (
                 <div className="sx-mail-attachments">

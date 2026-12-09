@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { MailReader } from '@/components/mail/mail-reader';
 import { MailRow } from '@/components/mail/mail-row';
 import { mailMenu, mailProjectEntries, toggleRead } from '@/lib/mail-actions';
-import { setMailViewFilter, setOpenMail, trashThreads, updateThreads, type MailThread, type OpenMail } from '@/lib/mails';
+import { replyTo, setMailViewFilter, setOpenMail, trashThreads, updateThreads, type MailThread, type OpenMail } from '@/lib/mails';
 import { TaskDetail } from '@/components/tasks/task-detail';
 import { DueLabel, TaskMeta } from '@/components/tasks/task-row';
 import AppLayout from '@/layouts/app-layout';
@@ -250,7 +250,7 @@ export default function InboxIndex({ sections, openTask, openThread }: { section
     const detail = openTask ? (
         <TaskDetail key={openTask.task.id} open={openTask} projects={projects} tags={tags} onClose={() => setOpenTask(null)} />
     ) : openThread ? (
-        <MailReader key={openThread.mail.id} open={openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} />
+        <MailReader key={openThread.mail.id} open={openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} context={{ reply: (thread, mode) => replyTo(thread.id, mode) }} />
     ) : undefined;
 
     useEffect(() => setMailViewFilter((thread, changes) => ('is_archived' in changes && !!changes.is_archived) || ('project_id' in changes && changes.project_id !== null)), []);

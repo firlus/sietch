@@ -189,6 +189,8 @@ final class MailListPage
             'date' => $mail->date?->toIso8601String(),
             'mailbox' => $mail->mailbox ? ['id' => $mail->mailbox->id, 'name' => $mail->mailbox->name, 'email' => $mail->mailbox->email] : null,
             'direction' => $mail->direction,
+            'send_status' => $mail->send_status,
+            'send_error' => $mail->send_error,
             'is_read' => $mail->is_read,
             'message_id' => $mail->message_id,
             'snippet' => $mail->snippet,
