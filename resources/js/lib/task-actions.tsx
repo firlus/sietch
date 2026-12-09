@@ -3,7 +3,6 @@ import { startLinking } from '@/lib/link-actions';
 import { router } from '@inertiajs/react';
 import { LABEL_COLORS, PRIORITIES, TASK_STATUSES, type Project, type Tag, type Task } from '@/types';
 import type { MenuEntry } from '@/ui/menu';
-import { toast } from '@/ui/overlays';
 import { LabelDot, PRIORITY_LABELS, PriorityIcon, STATUS_LABELS, StatusIcon } from '@/ui/primitives';
 import { addDays, isoDate, today } from './format';
 import { projectTree } from './projects';

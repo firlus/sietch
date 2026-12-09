@@ -1,129 +1,22 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { formatDay, formatDue, formatDuration, formatTimestamp } from '@/lib/format';
+import { useEffect, useRef, useState } from 'react';
+import { formatDue, formatDuration } from '@/lib/format';
 import { projectPath } from '@/lib/projects';
 import { useShortcuts } from '@/lib/shortcuts';
 import { copyText, dueEntries, priorityEntries, projectEntries, statusEntries, tagEntries, taskMenu } from '@/lib/task-actions';
 import { completeTasks, createTask, taskUrl, updateTasks, type OpenTask } from '@/lib/tasks';
 import { setUi } from '@/lib/ui-store';
 import { useAutosave } from '@/lib/use-autosave';
-import type { EntityRef, MentionMap, Project, Tag, Task } from '@/types';
+import type { MentionMap, Project, Tag, Task } from '@/types';
 import { PropertyList, PropertyPill } from '@/ui/data';
 import { MarkdownEditor } from '@/ui/markdown-editor';
 import { LinkedEntities } from '@/components/linked-entities';
-import { TYPE_LABELS } from '@/lib/link-actions';
-import { MarkdownView } from '@/ui/markdown-view';
+import { Timeline } from '@/components/timeline';
+import { RECURRENCE_PRESETS as PRESETS } from '@/lib/activity-text';
 import { DropdownMenu, type MenuEntry } from '@/ui/menu';
 import { Dialog } from '@/ui/overlays';
-import { Avatar, Button, cx, Icon, IconButton, Input, LabelDot, PRIORITY_LABELS, PriorityIcon, STATUS_LABELS, StatusIcon } from '@/ui/primitives';
+import { Button, cx, Icon, IconButton, Input, LabelDot, PRIORITY_LABELS, PriorityIcon, STATUS_LABELS, StatusIcon } from '@/ui/primitives';
 import { DueLabel } from './task-row';
-
-const PRESETS: Array<{ value: string; label: string }> = [
-    { value: 'FREQ=DAILY', label: 'Täglich' },
-    { value: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', label: 'An Werktagen' },
-    { value: 'FREQ=WEEKLY', label: 'Wöchentlich' },
-    { value: 'FREQ=WEEKLY;INTERVAL=2', label: 'Alle 2 Wochen' },
-    { value: 'FREQ=MONTHLY', label: 'Monatlich' },
-    { value: 'FREQ=MONTHLY;INTERVAL=3', label: 'Vierteljährlich' },
-    { value: 'FREQ=YEARLY', label: 'Jährlich' },
-];
-
-const FIELD_LABELS: Record<string, string> = {
-    title: 'Titel',
-    description: 'Beschreibung',
-    status: 'Status',
-    priority: 'Priorität',
-    project_id: 'Projekt',
-    parent_id: 'Übergeordnet',
-    due_date: 'Fällig',
-    due_time: 'Uhrzeit',
-    start_date: 'Start',
-    duration_minutes: 'Dauer',
-    recurrence_rule: 'Wiederholung',
-    recurrence_mode: 'Wiederholungsart',
-    tags: 'Labels',
-};
-
-function describeValue(field: string, value: unknown): string {
-    if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
-        return '–';
-    }
-    if (field === 'status') {
-        return STATUS_LABELS[value as Task['status']] ?? String(value);
-    }
-    if (field === 'priority') {
-        return PRIORITY_LABELS[value as Task['priority']] ?? String(value);
-    }
-    if (field === 'due_date' || field === 'start_date') {
-        return formatDay(String(value));
-    }
-    if (field === 'duration_minutes') {
-        return formatDuration(Number(value)) ?? '–';
-    }
-    if (field === 'recurrence_rule') {
-        return PRESETS.find((preset) => preset.value === value)?.label ?? String(value);
-    }
-    if (Array.isArray(value)) {
-        return value.join(', ');
-    }
-
-    return String(value);
-}
-
-function describeActivity(activity: OpenTask['activities'][number]): ReactNode {
-    switch (activity.event) {
-        case 'created':
-            return 'hat die Aufgabe angelegt';
-        case 'completed':
-            return 'hat die Aufgabe erledigt';
-        case 'completed_occurrence': {
-            const to = activity.changes?.due_date?.to;
-            return <>hat eine Wiederholung erledigt{to ? <> · weiter am {formatDay(String(to))}</> : null}</>;
-        }
-        case 'deleted':
-            return 'hat die Aufgabe in den Papierkorb gelegt';
-        case 'restored':
-            return 'hat die Aufgabe wiederhergestellt';
-        case 'linked':
-        case 'unlinked': {
-            const target = activity.changes?.target?.to as { type?: EntityRef['type']; title?: string } | undefined;
-            const label = target?.type ? TYPE_LABELS[target.type] : 'Eintrag';
-
-            return activity.event === 'linked' ? <>hat {label} „{target?.title}“ verknüpft</> : <>hat die Verknüpfung zu „{target?.title}“ entfernt</>;
-        }
-    }
-    const changes = Object.entries(activity.changes ?? {});
-    if (changes.length === 0) {
-        return 'hat die Aufgabe geändert';
-    }
-
-    return (
-        <>
-            {changes.map(([field, change], index) => (
-                <span key={field}>
-                    {index > 0 && ' · '}
-                    {field === 'description' || field === 'title' ? (
-                        <>{FIELD_LABELS[field]} geändert</>
-                    ) : (
-                        <>
-                            {FIELD_LABELS[field] ?? field}: {describeValue(field, change.from)} → <b>{describeValue(field, change.to)}</b>
-                        </>
-                    )}
-                </span>
-            ))}
-        </>
-    );
-}
-
-function ActorMark({ actor }: { actor: { type: 'user' | 'agent'; name: string } }) {
-    return actor.type === 'agent' ? (
-        <span className="sx-agent-mark" title={`Agent: ${actor.name}`}>
-            <Icon name="bot" size={12} />
-        </span>
-    ) : (
-        <Avatar name={actor.name} size={16} />
-    );
-}
 
 function EditableTitle({ task }: { task: Task }) {
     const [editing, setEditing] = useState(false);
@@ -291,70 +184,15 @@ function Subtasks({ open }: { open: OpenTask }) {
     );
 }
 
-function Timeline({ open }: { open: OpenTask }) {
-    const [body, setBody] = useState('');
-    const [composerKey, setComposerKey] = useState(0);
-    const entries = [
-        ...open.comments.map((comment) => ({ kind: 'comment' as const, at: comment.created_at, comment })),
-        ...open.activities.map((activity) => ({ kind: 'activity' as const, at: activity.created_at, activity })),
-    ].sort((a, b) => a.at.localeCompare(b.at));
-
-    const send = (text = body) => {
-        if (!text.trim()) {
-            return;
-        }
-        router.post(`/tasks/${open.task.id}/comments`, { body: text.trim() }, {
-            preserveScroll: true,
-            preserveState: true,
-            only: ['openTask', 'tasks'],
-            onSuccess: () => {
-                setBody('');
-                setComposerKey((key) => key + 1);
-            },
-        });
-    };
-
+function TaskTimeline({ open }: { open: OpenTask }) {
     return (
-        <div className="sx-detail-section">
-            <span className="micro sx-muted">VERLAUF</span>
-            {entries.map((entry) =>
-                entry.kind === 'comment' ? (
-                    <div key={entry.comment.id} className="sx-comment">
-                        <div className="sx-activity">
-                            <ActorMark actor={entry.comment.actor} />
-                            <span>
-                                <b>{entry.comment.actor.name}</b>
-                            </span>
-                            <span className="sx-muted">{formatTimestamp(entry.comment.created_at)}</span>
-                        </div>
-                        <MarkdownView className="sx-comment-body" text={entry.comment.body} mentions={open.mentions} />
-                    </div>
-                ) : (
-                    <div key={entry.activity.id} className="sx-activity">
-                        <ActorMark actor={entry.activity.actor} />
-                        <span>
-                            <b>{entry.activity.actor.name}</b> {describeActivity(entry.activity)}
-                        </span>
-                        <span className="sx-muted">{formatTimestamp(entry.activity.created_at)}</span>
-                    </div>
-                ),
-            )}
-            <div className="sx-composer">
-                <MarkdownEditor
-                    key={composerKey}
-                    variant="compact"
-                    value={body}
-                    mentions={open.mentions}
-                    placeholder="Kommentar schreiben… [[ erwähnt Aufgaben und Docs"
-                    ariaLabel="Kommentar"
-                    onChange={setBody}
-                    onSave={send}
-                />
-                <Button size="sm" variant="secondary" shortcut="mod+enter" onClick={() => send()} disabled={!body.trim()}>
-                    Senden
-                </Button>
-            </div>
-        </div>
+        <Timeline
+            noun="task"
+            comments={open.comments}
+            activities={open.activities}
+            mentions={open.mentions}
+            onSend={(body, done) => router.post(`/tasks/${open.task.id}/comments`, { body }, { preserveScroll: true, preserveState: true, only: ['openTask', 'tasks'], onSuccess: done })}
+        />
     );
 }
 
@@ -426,7 +264,7 @@ export function TaskDetail({ open, projects, tags, onClose }: { open: OpenTask; 
             </div>
             <Subtasks open={open} />
             <LinkedEntities links={open.links} />
-            <Timeline open={open} />
+            <TaskTimeline open={open} />
             <RecurrenceDialog task={task} open={recurrenceDialog} onClose={() => setRecurrenceDialog(false)} />
         </div>
     );
