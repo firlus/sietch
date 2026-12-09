@@ -13,6 +13,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Settings\InstanceController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\MailboxController;
+use App\Http\Controllers\Settings\MailboxRuleController;
 use App\Http\Controllers\Settings\PreferencesController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Setup\AccountController;
@@ -97,6 +98,14 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/mailboxes/test', [MailboxController::class, 'test'])->name('settings.mailboxes.test');
     Route::patch('settings/mailboxes/{mailbox}', [MailboxController::class, 'update'])->name('settings.mailboxes.update');
     Route::delete('settings/mailboxes/{mailbox}', [MailboxController::class, 'destroy'])->name('settings.mailboxes.destroy');
+    Route::scopeBindings()->group(function () {
+        Route::get('settings/mailboxes/{mailbox}/rules', [MailboxRuleController::class, 'index'])->name('settings.mailboxes.rules');
+        Route::post('settings/mailboxes/{mailbox}/rules', [MailboxRuleController::class, 'store'])->name('settings.mailboxes.rules.store');
+        Route::post('settings/mailboxes/{mailbox}/rules/apply', [MailboxRuleController::class, 'apply'])->name('settings.mailboxes.rules.apply');
+        Route::patch('settings/mailboxes/{mailbox}/rules/{rule}', [MailboxRuleController::class, 'update'])->name('settings.mailboxes.rules.update');
+        Route::delete('settings/mailboxes/{mailbox}/rules/{rule}', [MailboxRuleController::class, 'destroy'])->name('settings.mailboxes.rules.destroy');
+        Route::post('settings/mailboxes/{mailbox}/rules/{rule}/move', [MailboxRuleController::class, 'move'])->name('settings.mailboxes.rules.move');
+    });
     Route::get('settings/integrations', [IntegrationsController::class, 'index'])->name('settings.integrations');
     Route::delete('settings/integrations/{clientId}', [IntegrationsController::class, 'destroy'])->name('settings.integrations.destroy');
     Route::get('settings/instance', [InstanceController::class, 'edit'])->name('settings.instance');

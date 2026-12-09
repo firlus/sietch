@@ -13,7 +13,8 @@ export type DragData =
     | { type: 'task'; tasks: Task[]; label: string }
     | { type: 'project'; id: string; label: string }
     | { type: 'doc'; doc: Doc; label: string }
-    | { type: 'doc_folder'; folder: DocFolder; label: string };
+    | { type: 'doc_folder'; folder: DocFolder; label: string }
+    | { type: 'mailbox_rule'; id: string; label: string };
 
 export type DropZone = 'before' | 'inside' | 'after';
 
@@ -77,7 +78,7 @@ export function DndProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const icon: IconName = active?.type === 'project' ? 'folder-kanban' : active?.type === 'doc' ? 'notebook' : active?.type === 'doc_folder' ? 'folder' : 'circle-check';
+    const icon: IconName = active?.type === 'project' ? 'folder-kanban' : active?.type === 'doc' ? 'notebook' : active?.type === 'doc_folder' ? 'folder' : active?.type === 'mailbox_rule' ? 'list-filter' : 'circle-check';
 
     return (
         <DndContext sensors={sensors} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => { setHover(null); setActive(null); }}>

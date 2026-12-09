@@ -373,3 +373,13 @@
 /* Settings forms */
 .sx-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); align-items: start; }
 .sx-form-grid-tight { gap: var(--space-8); grid-template-columns: 80px 1fr; }
+
+/* Mailbox rules */
+.sx-rule-list { display: flex; flex-direction: column; border-top: 1px solid var(--border-subtle); }
+.sx-rule-row { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-6) 0; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+.sx-rule-row .sx-field { flex: 1; min-width: 180px; }
+.sx-rule-row.is-dragging { opacity: .5; }
+.sx-rule-grip { width: 14px; color: var(--text-tertiary); cursor: grab; display: inline-flex; }
+.sx-rule-index { width: 20px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; display: inline-flex; }
+.sx-rule-fallback { color: var(--text-secondary); }
+.sx-back { align-self: flex-start; }

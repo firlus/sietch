@@ -22,6 +22,12 @@ use App\Mcp\Tools\Mailboxes\DeleteMailboxTool;
 use App\Mcp\Tools\Mailboxes\ListMailboxes;
 use App\Mcp\Tools\Mailboxes\SyncMailboxTool;
 use App\Mcp\Tools\Mailboxes\UpdateMailboxTool;
+use App\Mcp\Tools\MailboxRules\ApplyMailboxRulesTool;
+use App\Mcp\Tools\MailboxRules\CreateMailboxRuleTool;
+use App\Mcp\Tools\MailboxRules\DeleteMailboxRuleTool;
+use App\Mcp\Tools\MailboxRules\ListMailboxRules;
+use App\Mcp\Tools\MailboxRules\MoveMailboxRuleTool;
+use App\Mcp\Tools\MailboxRules\UpdateMailboxRuleTool;
 use App\Mcp\Tools\Mails\AddMailComment;
 use App\Mcp\Tools\Mails\DeleteMailTool;
 use App\Mcp\Tools\Mails\GetMail;
@@ -67,6 +73,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Docs are markdown documents with a title, labels and comments. Like tasks they sit in at most one project (otherwise the inbox). Folders nest without limit; a doc in a folder always has the folder's project. Use folders_list to see a project's tree and docs_update with append to add to a long doc.
     - Deleting tasks, docs or folders moves them to the trash for 30 days.
     - Mailboxes are connected IMAP/SMTP accounts with a display name and an optional default project (mailboxes_list, mailboxes_create, mailboxes_update, mailboxes_delete, mailboxes_sync). Passwords are write-only.
+    - Each mailbox has ordered project rules (mailbox_rules_*): sender or recipient address or *@domain → project; the first match wins, then the conversation's project, then the mailbox default, else the inbox. Mails moved by hand (mails_update with project_id) are never reassigned by rules.
     - Mails are synced from the mailboxes every minute. Like tasks they sit in at most one project (otherwise the inbox), have labels, comments, history and links; mails of one conversation share a thread_key. mails_list shows the inbox (not archived) by default; mails_update moves, labels, marks read or archives (synced back to the server).
 
     Mentions and links:
@@ -118,6 +125,12 @@ class SietchServer extends Server
         UpdateMailboxTool::class,
         DeleteMailboxTool::class,
         SyncMailboxTool::class,
+        ListMailboxRules::class,
+        CreateMailboxRuleTool::class,
+        UpdateMailboxRuleTool::class,
+        DeleteMailboxRuleTool::class,
+        MoveMailboxRuleTool::class,
+        ApplyMailboxRulesTool::class,
         ListMails::class,
         GetMail::class,
         UpdateMailTool::class,
