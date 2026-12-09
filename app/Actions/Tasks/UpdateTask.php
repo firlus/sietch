@@ -2,6 +2,7 @@
 
 namespace App\Actions\Tasks;
 
+use App\Actions\Tags\SyncTags;
 use App\Enums\TaskStatus;
 use App\Models\Project;
 use App\Models\Tag;
@@ -21,7 +22,7 @@ class UpdateTask
      */
     private const TRACKED = ['title', 'description', 'status', 'priority', 'project_id', 'parent_id', 'due_date', 'due_time', 'start_date', 'duration_minutes', 'recurrence_rule', 'recurrence_mode'];
 
-    public function __construct(private SyncTaskTags $syncTags) {}
+    public function __construct(private SyncTags $syncTags) {}
 
     /**
      * Change any task properties. Completing a recurring task moves it to its

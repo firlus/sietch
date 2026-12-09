@@ -2,6 +2,7 @@
 
 namespace App\Actions\Tasks;
 
+use App\Actions\Tags\SyncTags;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 
 class CreateTask
 {
-    public function __construct(private SyncTaskTags $syncTags) {}
+    public function __construct(private SyncTags $syncTags) {}
 
     /**
      * @param  array<string, mixed>  $input
