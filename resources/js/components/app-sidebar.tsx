@@ -234,6 +234,7 @@ export function AppSidebar() {
             </div>
             <div className="sx-side-bottom">
                 <SyncIndicator state={sync} label={sync === 'synced' ? 'Live' : undefined} />
+                <IconButton icon="trash-2" label="Papierkorb" shortcut="G X" size="sm" onClick={() => router.visit('/trash')} />
                 <IconButton icon="settings" label="Einstellungen" shortcut="G S" size="sm" onClick={() => router.visit('/settings/profile')} />
             </div>
         </nav>

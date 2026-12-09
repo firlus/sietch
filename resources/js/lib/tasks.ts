@@ -241,7 +241,7 @@ export function deleteTasks(tasks: Task[]): void {
 
     remove();
     pushUndo({ label: 'Löschen', undo: restore, redo: remove });
-    toast({ title: `${countTasks(tasks.length)} in den Papierkorb gelegt`, icon: 'trash-2', action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
+    toast({ title: `${countTasks(tasks.length)} in den Papierkorb gelegt`, description: 'Liegt 30 Tage im Papierkorb (G X).', icon: 'trash-2', action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
 }
 
 /** Position between two neighbours, for drag and drop and moving rows. */

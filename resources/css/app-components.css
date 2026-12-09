@@ -349,3 +349,12 @@
 .sx-docs-tree-area { min-height: 100%; }
 .sx-doc-tree-row.is-project { color: var(--text-primary); font-weight: 500; }
 .sx-doc-tree-emoji { font-size: 13px; line-height: 1; width: 14px; text-align: center; }
+
+/* ---------- Papierkorb */
+.sx-trash { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-16); width: 100%; }
+.sx-trash-row { display: flex; align-items: center; gap: var(--space-8); height: 36px; padding: 0 var(--space-8); border-radius: var(--radius-sm); }
+.sx-trash-row:hover, .sx-trash-row[data-state='open'], .sx-trash-row.is-cursor { background: var(--bg-hover); }
+.sx-trash-row.is-cursor { box-shadow: inset 2px 0 0 var(--accent); }
+.sx-trash-row .sx-icon { color: var(--text-secondary); flex: none; }
+.sx-trash-title { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-trash-sub { flex: 1; min-width: 0; color: var(--text-tertiary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

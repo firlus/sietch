@@ -15,6 +15,7 @@ use App\Http\Controllers\Setup\AccountController;
 use App\Http\Controllers\Setup\RegistrationController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TrashController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -65,6 +66,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('projects/{project}/move', [ProjectController::class, 'move'])->name('projects.move');
     Route::patch('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    Route::get('trash', [TrashController::class, 'index'])->name('trash.index');
+    Route::delete('trash', [TrashController::class, 'empty'])->name('trash.empty');
+    Route::delete('trash/{type}/{id}', [TrashController::class, 'destroy'])->whereIn('type', ['task', 'doc', 'doc_folder'])->name('trash.destroy');
 
     Route::get('tags', [TagController::class, 'index'])->name('tags.index');
     Route::post('tags', [TagController::class, 'store'])->name('tags.store');

@@ -46,7 +46,7 @@ export function trashDoc(doc: Pick<Doc, 'id' | 'title'>, after?: () => void): vo
     const remove = () => router.delete(`/docs/${doc.id}`, { ...options, onSuccess: () => after?.() });
     remove();
     pushUndo({ label: 'Löschen', undo: restore, redo: remove });
-    toast({ title: `„${doc.title}“ in den Papierkorb gelegt`, icon: 'trash-2', action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
+    toast({ title: `„${doc.title}“ in den Papierkorb gelegt`, description: 'Liegt 30 Tage im Papierkorb (G X).', icon: 'trash-2', action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
 }
 
 export function duplicateDoc(doc: Pick<Doc, 'id'>): void {
@@ -90,7 +90,7 @@ export function trashFolder(folder: Pick<DocFolder, 'id' | 'name'>): void {
     const remove = () => router.delete(`/doc-folders/${folder.id}`, options);
     remove();
     pushUndo({ label: 'Löschen', undo: restore, redo: remove });
-    toast({ title: `Ordner „${folder.name}“ in den Papierkorb gelegt`, icon: 'trash-2', action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
+    toast({ title: `Ordner „${folder.name}“ in den Papierkorb gelegt`, description: 'Liegt 30 Tage im Papierkorb (G X).', icon: 'trash-2', action: 'Rückgängig', actionShortcut: 'mod+z', onAction: restore });
 }
 
 /** Folder picker: the root of the doc's project plus all its folders, indented. */
