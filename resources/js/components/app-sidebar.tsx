@@ -9,6 +9,7 @@ import { setUi } from '@/lib/ui-store';
 import type { Project } from '@/types';
 import { ContextMenu, DropdownMenu } from '@/ui/menu';
 import { LogoMark } from '@/ui/logo';
+import { moveDoc, moveFolder } from '@/lib/docs';
 import { SidebarItem, SyncIndicator, type SyncState } from '@/ui/navigation';
 import { Avatar, cx, Icon, IconButton, Kbd } from '@/ui/primitives';
 
@@ -25,7 +26,7 @@ function ProjectItem({ node, url, collapsed, onToggle, projects }: { node: Proje
     const href = `/projects/${project.id}`;
     const drag = useDragSource(`project:${project.id}`, { type: 'project', id: project.id, label: project.name });
     const drop = useDropZone(`project-drop:${project.id}`, {
-        accepts: (data) => (data.type === 'project' ? data.id !== project.id : data.type === 'task'),
+        accepts: (data) => (data.type === 'project' ? data.id !== project.id : true),
         zones: ['before', 'inside', 'after'],
         onDrop: (data, zone) => handleDrop(data, zone, project, projects),
     });
@@ -74,6 +75,16 @@ function ProjectItem({ node, url, collapsed, onToggle, projects }: { node: Proje
 function handleDrop(data: DragData, zone: 'before' | 'inside' | 'after', target: Project, projects: Project[]): void {
     if (data.type === 'task') {
         updateTasks(data.tasks, { project_id: target.id });
+
+        return;
+    }
+    if (data.type === 'doc') {
+        moveDoc(data.doc, { project_id: target.id, folder_id: null });
+
+        return;
+    }
+    if (data.type === 'doc_folder') {
+        moveFolder(data.folder, { project_id: target.id, parent_id: null });
 
         return;
     }

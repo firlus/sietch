@@ -19,8 +19,22 @@ export function docUrl(doc: Pick<Doc, 'id'>): string {
     return `/docs/${doc.id}`;
 }
 
-export function createDoc(defaults: { project_id?: string | null; folder_id?: string | null; title?: string } = {}): void {
-    router.post('/docs', { title: 'Ohne Titel', ...defaults, open: true });
+/** New doc "Ohne Titel": opens its page, or hands the new ID to `onCreated` (e.g. to open it in a pane). */
+export function createDoc(defaults: { project_id?: string | null; folder_id?: string | null; title?: string } = {}, onCreated?: (id: string) => void): void {
+    if (!onCreated) {
+        router.post('/docs', { title: 'Ohne Titel', ...defaults, open: true });
+
+        return;
+    }
+    router.post('/docs', { title: 'Ohne Titel', ...defaults }, {
+        ...options,
+        onSuccess: (page) => {
+            const id = (page.flash as { created?: string } | undefined)?.created;
+            if (id) {
+                onCreated(id);
+            }
+        },
+    });
 }
 
 export function updateDoc(doc: Pick<Doc, 'id'>, changes: Partial<Pick<Doc, 'title' | 'body' | 'project_id' | 'folder_id' | 'position' | 'tag_ids'>>, extra: { only?: string[] } = {}): void {
@@ -37,6 +51,25 @@ export function trashDoc(doc: Pick<Doc, 'id' | 'title'>, after?: () => void): vo
 
 export function duplicateDoc(doc: Pick<Doc, 'id'>): void {
     router.post(`/docs/${doc.id}/duplicate`, {}, options);
+}
+
+type DocPlacement = Partial<Pick<Doc, 'project_id' | 'folder_id' | 'position'>>;
+type FolderPlacement = Partial<Pick<DocFolder, 'project_id' | 'parent_id' | 'position'>>;
+
+/** Move a doc (folder, project, order) with undo. */
+export function moveDoc(doc: Doc, changes: DocPlacement): void {
+    const before: DocPlacement = { project_id: doc.project_id, folder_id: doc.folder_id, position: doc.position };
+    const run = () => updateDoc(doc, changes);
+    run();
+    pushUndo({ label: 'Verschieben', undo: () => updateDoc(doc, before), redo: run });
+}
+
+/** Move a folder with its content (parent, project, order) with undo. */
+export function moveFolder(folder: DocFolder, changes: FolderPlacement): void {
+    const before: FolderPlacement = { project_id: folder.project_id, parent_id: folder.parent_id, position: folder.position };
+    const run = () => updateFolder(folder, changes);
+    run();
+    pushUndo({ label: 'Verschieben', undo: () => updateFolder(folder, before), redo: run });
 }
 
 /** Opens the folder dialog; it posts to /doc-folders. */

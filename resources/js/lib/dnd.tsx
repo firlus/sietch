@@ -2,14 +2,18 @@ import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, use
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Icon } from '@/ui/primitives';
 import type { IconName } from '@/ui/icons';
-import type { Task } from '@/types';
+import type { Doc, DocFolder, Task } from '@/types';
 
 /**
  * One drag-and-drop context for the whole workspace. Sources describe what
  * is dragged; drop zones decide whether they accept it and handle the drop.
  * Zones: "before"/"after" (reorder as sibling) and "inside" (nest / move into).
  */
-export type DragData = { type: 'task'; tasks: Task[]; label: string } | { type: 'project'; id: string; label: string };
+export type DragData =
+    | { type: 'task'; tasks: Task[]; label: string }
+    | { type: 'project'; id: string; label: string }
+    | { type: 'doc'; doc: Doc; label: string }
+    | { type: 'doc_folder'; folder: DocFolder; label: string };
 
 export type DropZone = 'before' | 'inside' | 'after';
 
@@ -73,7 +77,7 @@ export function DndProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const icon: IconName = active?.type === 'project' ? 'folder-kanban' : 'circle-check';
+    const icon: IconName = active?.type === 'project' ? 'folder-kanban' : active?.type === 'doc' ? 'notebook' : active?.type === 'doc_folder' ? 'folder' : 'circle-check';
 
     return (
         <DndContext sensors={sensors} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => { setHover(null); setActive(null); }}>

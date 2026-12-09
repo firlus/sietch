@@ -48,7 +48,7 @@ export default function DocsIndex({ inbox, recent }: DocsIndexProps) {
                     <div className="sx-docs-col-label">
                         <Icon name="inbox" size={12} /> Eingang
                     </div>
-                    <DocTree tree={inbox} collapsed={collapsed} onToggle={toggle} empty={<p className="sx-docs-hint">Docs ohne Projekt erscheinen hier.</p>} />
+                    <DocTree tree={inbox} projectId={null} collapsed={collapsed} onToggle={toggle} empty={<p className="sx-docs-hint">Docs ohne Projekt erscheinen hier.</p>} />
                 </nav>
                 <section className="sx-docs-main" aria-label="Zuletzt geändert">
                     <div className="sx-docs-col-label">Zuletzt geändert</div>

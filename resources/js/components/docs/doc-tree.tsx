@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
-import { docMenu, docUrl, folderMenu } from '@/lib/docs';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useDragSource, useDropZone, type DragData, type DropZone } from '@/lib/dnd';
+import { docMenu, docUrl, folderMenu, moveDoc, moveFolder, updateDoc } from '@/lib/docs';
 import type { Doc, DocFolder, DocTreeData } from '@/types';
 import { ContextMenu } from '@/ui/menu';
 import { cx, Icon } from '@/ui/primitives';
@@ -15,6 +16,7 @@ function loadCollapsed(): Set<string> {
     }
 }
 
+/** Collapsed folders, remembered across reloads. */
 export function useCollapsedFolders() {
     const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed);
     const toggle = (id: string, value?: boolean) => {
@@ -36,13 +38,15 @@ export function useCollapsedFolders() {
 }
 
 /** One visible row of the tree, in display order (for keyboard navigation). */
-export type TreeRow = { kind: 'folder'; folder: DocFolder; depth: number } | { kind: 'doc'; doc: Doc; depth: number } | { kind: 'extra'; id: string; depth: number; node: ReactNode };
+export type TreeRow = { kind: 'folder'; folder: DocFolder; depth: number } | { kind: 'doc'; doc: Doc; depth: number };
+
+const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
 
 export function flattenTree(tree: DocTreeData, collapsed: Set<string>, depth = 0, parentId: string | null = null): TreeRow[] {
     const rows: TreeRow[] = [];
     tree.folders
         .filter((folder) => folder.parent_id === parentId)
-        .sort((a, b) => a.position - b.position)
+        .sort(byPosition)
         .forEach((folder) => {
             rows.push({ kind: 'folder', folder, depth });
             if (!collapsed.has(folder.id)) {
@@ -51,67 +55,228 @@ export function flattenTree(tree: DocTreeData, collapsed: Set<string>, depth = 0
         });
     tree.docs
         .filter((doc) => doc.folder_id === parentId)
-        .sort((a, b) => a.position - b.position)
+        .sort(byPosition)
         .forEach((doc) => rows.push({ kind: 'doc', doc, depth }));
 
     return rows;
 }
 
-type DocTreeProps = {
+/** Position next to a sibling: halfway to its neighbour on the drop side. */
+function siblingPosition<T extends { id: string; position: number }>(siblings: T[], target: T, zone: DropZone, draggedId: string): number {
+    const list = siblings.filter((item) => item.id !== draggedId).sort(byPosition);
+    const index = list.findIndex((item) => item.id === target.id);
+    const neighbour = zone === 'before' ? list[index - 1] : list[index + 1];
+    if (!neighbour) {
+        return zone === 'before' ? target.position - 1 : target.position + 1;
+    }
+
+    return (target.position + neighbour.position) / 2;
+}
+
+function isInside(folders: DocFolder[], candidateId: string | null, ancestorId: string): boolean {
+    let cursor = candidateId;
+    let guard = 0;
+    while (cursor && guard++ < 64) {
+        if (cursor === ancestorId) {
+            return true;
+        }
+        cursor = folders.find((folder) => folder.id === cursor)?.parent_id ?? null;
+    }
+
+    return false;
+}
+
+/** Drop handling for the tree; `projectId` is the project whose root the tree shows. */
+function dropOn(tree: DocTreeData, projectId: string | null, data: DragData, zone: DropZone, target: TreeRow | 'root'): void {
+    if (data.type === 'doc') {
+        if (target === 'root') {
+            moveDoc(data.doc, { project_id: projectId, folder_id: null });
+        } else if (target.kind === 'folder' && zone === 'inside') {
+            moveDoc(data.doc, { folder_id: target.folder.id });
+        } else if (target.kind === 'doc') {
+            const siblings = tree.docs.filter((doc) => doc.folder_id === target.doc.folder_id);
+            moveDoc(data.doc, { project_id: target.doc.project_id, folder_id: target.doc.folder_id, position: siblingPosition(siblings, target.doc, zone, data.doc.id) });
+        } else {
+            moveDoc(data.doc, { project_id: target.folder.project_id, folder_id: target.folder.parent_id });
+        }
+
+        return;
+    }
+    if (data.type === 'doc_folder') {
+        if (target === 'root') {
+            moveFolder(data.folder, { project_id: projectId, parent_id: null });
+        } else if (target.kind === 'folder' && zone === 'inside') {
+            moveFolder(data.folder, { parent_id: target.folder.id });
+        } else if (target.kind === 'folder') {
+            const siblings = tree.folders.filter((folder) => folder.parent_id === target.folder.parent_id);
+            moveFolder(data.folder, { project_id: target.folder.project_id, parent_id: target.folder.parent_id, position: siblingPosition(siblings, target.folder, zone, data.folder.id) });
+        } else {
+            moveFolder(data.folder, { project_id: target.doc.project_id, parent_id: target.doc.folder_id });
+        }
+    }
+}
+
+function accepts(tree: DocTreeData, row: TreeRow, data: DragData): boolean {
+    if (data.type === 'doc') {
+        return row.kind === 'folder' || data.doc.id !== row.doc.id;
+    }
+    if (data.type === 'doc_folder') {
+        const targetFolderId = row.kind === 'folder' ? row.folder.id : row.doc.folder_id;
+
+        return !isInside(tree.folders, targetFolderId, data.folder.id);
+    }
+
+    return false;
+}
+
+type RowProps = {
+    row: TreeRow;
     tree: DocTreeData;
+    projectId: string | null;
+    collapsed: Set<string>;
     activeDocId?: string | null;
     cursorId?: string | null;
+    renaming: boolean;
+    onToggle: (folderId: string) => void;
+    onOpenDoc?: (doc: Doc) => void;
+    onRename: (id: string | null) => void;
+};
+
+function RenameInput({ value, onDone }: { value: string; onDone: (next: string | null) => void }) {
+    const [text, setText] = useState(value);
+    const ref = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        ref.current?.focus();
+        ref.current?.select();
+    }, []);
+
+    return (
+        <input
+            ref={ref}
+            className="sx-doc-tree-input"
+            value={text}
+            aria-label="Neuer Name"
+            onChange={(event) => setText(event.target.value)}
+            onBlur={() => onDone(text.trim() || null)}
+            onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === 'Enter') {
+                    onDone(text.trim() || null);
+                } else if (event.key === 'Escape') {
+                    onDone(null);
+                }
+            }}
+        />
+    );
+}
+
+function TreeRowView({ row, tree, projectId, collapsed, activeDocId, cursorId, renaming, onToggle, onOpenDoc, onRename }: RowProps) {
+    const { projects = [], tags = [] } = usePage().props;
+    const id = row.kind === 'folder' ? row.folder.id : row.doc.id;
+    const label = row.kind === 'folder' ? row.folder.name : row.doc.title;
+    const drag = useDragSource(`tree:${id}`, row.kind === 'folder' ? { type: 'doc_folder', folder: row.folder, label } : { type: 'doc', doc: row.doc, label }, renaming);
+    const drop = useDropZone(`tree-drop:${id}`, {
+        accepts: (data) => accepts(tree, row, data),
+        zones: row.kind === 'folder' ? ['before', 'inside', 'after'] : ['before', 'after'],
+        onDrop: (data, zone) => dropOn(tree, projectId, data, zone, row),
+    });
+    const indent = 8 + row.depth * 14;
+    const className = cx('sx-doc-tree-row', row.kind === 'doc' && activeDocId === id && 'is-active', cursorId === id && 'is-cursor', drop.zone === 'inside' && 'is-drop-target', drag.isDragging && 'is-dragging');
+
+    const content =
+        row.kind === 'folder' ? (
+            <>
+                <Icon name={collapsed.has(id) ? 'chevron-right' : 'chevron-down'} size={12} className="sx-doc-tree-caret" />
+                <Icon name="folder" size={14} />
+                <span className="sx-doc-tree-label">{label}</span>
+            </>
+        ) : (
+            <>
+                <Icon name="notebook" size={14} />
+                {renaming ? (
+                    <RenameInput
+                        value={label}
+                        onDone={(next) => {
+                            if (next && next !== label) {
+                                updateDoc(row.doc, { title: next });
+                            }
+                            onRename(null);
+                        }}
+                    />
+                ) : (
+                    <span className="sx-doc-tree-label">{label}</span>
+                )}
+            </>
+        );
+
+    return (
+        <div ref={drop.setNodeRef} className="sx-doc-tree-node">
+            {drop.zone === 'before' && <div className="sx-side-drop-line" style={{ marginLeft: indent }} />}
+            <ContextMenu items={() => (row.kind === 'folder' ? folderMenu(row.folder, { projects }) : docMenu(row.doc, { projects, tags, folders: tree.folders, onRename: () => onRename(row.doc.id) }))}>
+                {row.kind === 'folder' ? (
+                    <button ref={drag.setNodeRef} {...drag.dragProps} type="button" role="treeitem" aria-expanded={!collapsed.has(id)} data-tree-id={id} className={className} style={{ paddingLeft: indent }} onClick={() => onToggle(id)}>
+                        {content}
+                    </button>
+                ) : onOpenDoc ? (
+                    <button ref={drag.setNodeRef} {...drag.dragProps} type="button" role="treeitem" data-tree-id={id} className={className} style={{ paddingLeft: indent + 16 }} onClick={() => !renaming && onOpenDoc(row.doc)} onDoubleClick={() => onRename(id)}>
+                        {content}
+                    </button>
+                ) : (
+                    <Link ref={drag.setNodeRef} {...drag.dragProps} href={docUrl(row.doc)} role="treeitem" data-tree-id={id} className={className} style={{ paddingLeft: indent + 16 }} prefetch>
+                        {content}
+                    </Link>
+                )}
+            </ContextMenu>
+            {drop.zone === 'after' && <div className="sx-side-drop-line" style={{ marginLeft: indent }} />}
+        </div>
+    );
+}
+
+type DocTreeProps = {
+    tree: DocTreeData;
+    projectId: string | null;
+    activeDocId?: string | null;
+    cursorId?: string | null;
+    renamingId?: string | null;
     collapsed: Set<string>;
     onToggle: (folderId: string) => void;
-    /** Extra rows after the root folders (e.g. subproject folders). */
+    onOpenDoc?: (doc: Doc) => void;
+    onRename?: (id: string | null) => void;
+    /** Extra rows after the tree (e.g. subproject folders). */
     extra?: ReactNode;
     empty?: ReactNode;
 };
 
-/** Folders before docs, collapsible, with the doc and folder context menus. */
-export function DocTree({ tree, activeDocId, cursorId, collapsed, onToggle, extra, empty }: DocTreeProps) {
-    const { projects = [], tags = [] } = usePage().props;
+/** Folders before docs, collapsible, draggable, with the doc and folder context menus. */
+export function DocTree({ tree, projectId, activeDocId, cursorId, renamingId, collapsed, onToggle, onOpenDoc, onRename, extra, empty }: DocTreeProps) {
+    const [localRenaming, setLocalRenaming] = useState<string | null>(null);
+    const renaming = renamingId !== undefined ? renamingId : localRenaming;
+    const setRenaming = onRename ?? setLocalRenaming;
     const rows = flattenTree(tree, collapsed);
-
-    if (rows.length === 0 && !extra) {
-        return <>{empty}</>;
-    }
+    const root = useDropZone(`tree-root:${projectId ?? 'inbox'}`, {
+        accepts: (data) => data.type === 'doc' || data.type === 'doc_folder',
+        zones: ['inside'],
+        onDrop: (data, zone) => dropOn(tree, projectId, data, zone, 'root'),
+    });
 
     return (
-        <div className="sx-doc-tree" role="tree">
-            {rows.map((row) =>
-                row.kind === 'folder' ? (
-                    <ContextMenu key={row.folder.id} items={() => folderMenu(row.folder, { projects })}>
-                        <button
-                            type="button"
-                            role="treeitem"
-                            aria-expanded={!collapsed.has(row.folder.id)}
-                            data-tree-id={row.folder.id}
-                            className={cx('sx-doc-tree-row', cursorId === row.folder.id && 'is-cursor')}
-                            style={{ paddingLeft: 8 + row.depth * 14 }}
-                            onClick={() => onToggle(row.folder.id)}
-                        >
-                            <Icon name={collapsed.has(row.folder.id) ? 'chevron-right' : 'chevron-down'} size={12} className="sx-doc-tree-caret" />
-                            <Icon name="folder" size={14} />
-                            <span className="sx-doc-tree-label">{row.folder.name}</span>
-                        </button>
-                    </ContextMenu>
-                ) : row.kind === 'doc' ? (
-                    <ContextMenu key={row.doc.id} items={() => docMenu(row.doc, { projects, tags, folders: tree.folders })}>
-                        <Link
-                            href={docUrl(row.doc)}
-                            role="treeitem"
-                            data-tree-id={row.doc.id}
-                            className={cx('sx-doc-tree-row', activeDocId === row.doc.id && 'is-active', cursorId === row.doc.id && 'is-cursor')}
-                            style={{ paddingLeft: 8 + row.depth * 14 + 16 }}
-                            prefetch
-                        >
-                            <Icon name="notebook" size={14} />
-                            <span className="sx-doc-tree-label">{row.doc.title}</span>
-                        </Link>
-                    </ContextMenu>
-                ) : null,
-            )}
+        <div ref={root.setNodeRef} className={cx('sx-doc-tree', root.zone && 'is-drop-target')} role="tree">
+            {rows.length === 0 && !extra && empty}
+            {rows.map((row) => (
+                <TreeRowView
+                    key={row.kind === 'folder' ? row.folder.id : row.doc.id}
+                    row={row}
+                    tree={tree}
+                    projectId={projectId}
+                    collapsed={collapsed}
+                    activeDocId={activeDocId}
+                    cursorId={cursorId}
+                    renaming={renaming === (row.kind === 'folder' ? row.folder.id : row.doc.id)}
+                    onToggle={onToggle}
+                    onOpenDoc={onOpenDoc}
+                    onRename={setRenaming}
+                />
+            ))}
             {extra}
         </div>
     );
