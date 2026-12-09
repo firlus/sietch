@@ -354,3 +354,7 @@
 
 /* ---------- Task detail: context (project path) instead of a task number */
 .sx-detail-context { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 60%; }
+
+/* Sidebar: shortcut right-aligned in the search button, trash next to settings */
+.sx-side-search > .sx-kbd-group { flex: none; margin-left: auto; }
+.sx-side-bottom-actions { display: inline-flex; align-items: center; gap: var(--space-2); }
