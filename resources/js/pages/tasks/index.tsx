@@ -33,24 +33,24 @@ const VIEWS: Record<Exclude<View, 'project'>, { title: string; icon: IconName; g
 };
 
 /** Opens or closes the detail panel through the URL, so back/forward and links work. */
-export function setOpenTask(key: string | null): void {
+export function setOpenTask(id: string | null): void {
     const url = new URL(window.location.href);
-    if (key) {
-        url.searchParams.set('open', key);
+    if (id) {
+        url.searchParams.set('open', id);
     } else {
         url.searchParams.delete('open');
     }
-    router.visit(url.pathname + url.search, { preserveState: true, preserveScroll: true, only: ['openTask'], replace: !!key && url.searchParams.has('open') });
+    router.visit(url.pathname + url.search, { preserveState: true, preserveScroll: true, only: ['openTask'], replace: !!id && url.searchParams.has('open') });
 }
 
 export function TaskWorkspace({ props, hideProjectId }: { props: TaskPageProps; hideProjectId?: string | null }) {
     const { projects = [], tags = [] } = usePage().props;
     const config = props.view === 'project' ? null : VIEWS[props.view];
     const groupBy = props.group ?? config?.group ?? 'status';
-    const openKey = props.openTask?.task.key ?? null;
+    const openId = props.openTask?.task.id ?? null;
     const defaults = props.project ? { project_id: props.project.id } : props.view === 'today' ? { due_date: isoDate(today()) } : {};
     const empty = config?.empty ?? { title: 'Noch keine Aufgaben in diesem Projekt', description: 'Aufgaben in Unterprojekten zählen hier mit.' };
-    const common = { tasks: props.tasks, projects, tags, openKey, onOpen: (task: Task) => setOpenTask(task.key), onClose: () => setOpenTask(null), defaults, hideProjectId };
+    const common = { tasks: props.tasks, projects, tags, openId, onOpen: (task: Task) => setOpenTask(task.id), onClose: () => setOpenTask(null), defaults, hideProjectId };
 
     return props.layout === 'board' ? <TaskBoard {...common} /> : <TaskList {...common} groupBy={groupBy} empty={empty} reorder={groupBy === 'status' || groupBy === 'none' || groupBy === 'priority'} />;
 }

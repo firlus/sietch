@@ -29,7 +29,7 @@ export type TaskChanges = Partial<{
 
 export type OpenTask = {
     task: Task;
-    parent: { id: string; key: string; title: string } | null;
+    parent: { id: string; title: string } | null;
     subtasks: Task[];
     comments: Array<{ id: string; body: string; actor: { type: 'user' | 'agent'; name: string }; created_at: string }>;
     activities: Array<{ id: string; event: string; changes: Record<string, { from: unknown; to: unknown }> | null; actor: { type: 'user' | 'agent'; name: string }; created_at: string }>;
@@ -167,8 +167,6 @@ function draftTask(input: TaskChanges & { title: string }): Task {
 
     return {
         id: `draft-${Math.random().toString(36).slice(2)}`,
-        number: 0,
-        key: 'TSK-…',
         title: input.title,
         description: input.description ?? null,
         status: input.status ?? 'todo',
@@ -210,15 +208,15 @@ export function createTask(input: TaskChanges & { title: string }, { onCreated }
             return result;
         }),
         onSuccess: (page) => {
-            const key = (page.flash as { created?: string } | undefined)?.created;
-            if (!key) {
+            const id = (page.flash as { created?: string } | undefined)?.created;
+            if (!id) {
                 return;
             }
-            onCreated?.(key);
+            onCreated?.(id);
             pushUndo({
                 label: 'Aufgabe anlegen',
-                undo: () => router.delete(`/tasks/${key}`, baseOptions),
-                redo: () => router.post(`/tasks/${key}/restore`, {}, baseOptions),
+                undo: () => router.delete(`/tasks/${id}`, baseOptions),
+                redo: () => router.post(`/tasks/${id}/restore`, {}, baseOptions),
             });
         },
     });
@@ -259,22 +257,22 @@ export function positionBetween(before: Task | undefined, after: Task | undefine
     return 1;
 }
 
-export function taskUrl(key: string): string {
+export function taskUrl(id: string): string {
     const url = new URL(window.location.href);
-    url.searchParams.set('open', key);
+    url.searchParams.set('open', id);
 
     return url.toString();
 }
 
 /** Opens a task in the current list view's detail panel, or in "Alle Aufgaben". */
-export function openTaskPanel(key: string): void {
+export function openTaskPanel(id: string): void {
     const url = new URL(window.location.href);
     const isTaskView = url.pathname.startsWith('/tasks') || url.pathname.startsWith('/projects/');
     if (!isTaskView) {
-        router.visit(`/tasks/all?open=${key}`);
+        router.visit(`/tasks/all?open=${id}`);
 
         return;
     }
-    url.searchParams.set('open', key);
+    url.searchParams.set('open', id);
     router.visit(url.pathname + url.search, { preserveState: true, preserveScroll: true, only: ['openTask'] });
 }

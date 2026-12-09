@@ -128,7 +128,7 @@ export function TaskList({
     projects,
     tags,
     groupBy,
-    openKey,
+    openId,
     onOpen,
     onClose,
     defaults,
@@ -140,7 +140,7 @@ export function TaskList({
     projects: Project[];
     tags: Tag[];
     groupBy: GroupBy;
-    openKey: string | null;
+    openId: string | null;
     onOpen: (task: Task) => void;
     onClose: () => void;
     defaults: TaskChanges;
@@ -157,7 +157,7 @@ export function TaskList({
 
     const groups = useMemo(() => groupTasks(tasks, groupBy, projects).filter((group) => group.tasks.length > 0), [tasks, groupBy, projects]);
     const order = useMemo(() => groups.filter((group) => !collapsed.has(group.key)).flatMap((group) => group.tasks), [groups, collapsed]);
-    const openTask = tasks.find((task) => task.key === openKey);
+    const openTask = tasks.find((task) => task.id === openId);
 
     useEffect(() => {
         if (openTask) {
@@ -187,7 +187,7 @@ export function TaskList({
         setSelection,
         openTask: onOpen,
         closeTask: onClose,
-        isTaskOpen: !!openKey,
+        isTaskOpen: !!openId,
         newTask: () => setAdding(defaults),
         openProperty,
         enabled: !propertyMenu,
@@ -239,7 +239,7 @@ export function TaskList({
                                         hideProjectId={hideProjectId}
                                         focused={task.id === cursorId}
                                         selected={selection.has(task.id)}
-                                        className={cx(isDragging && 'is-dragging', zone === 'before' && 'is-drop-before', zone === 'after' && 'is-drop-after', task.key === openKey && 'is-open')}
+                                        className={cx(isDragging && 'is-dragging', zone === 'before' && 'is-drop-before', zone === 'after' && 'is-drop-after', task.id === openId && 'is-open')}
                                         onCheck={() => toggleSelect(task)}
                                         onClick={(event) => {
                                             if (event.shiftKey) {

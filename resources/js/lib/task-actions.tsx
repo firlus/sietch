@@ -114,6 +114,11 @@ export function lineageOf(projectId: string | null, projects: Project[]): string
 
 export { copyText };
 
+/** A task title short enough for a menu header. */
+function shortTitle(title: string): string {
+    return title.length > 32 ? `${title.slice(0, 31)}…` : title;
+}
+
 /**
  * The full context menu for one or more tasks, in the order the design
  * system prescribes: header, open, properties, entity actions, copy, destructive.
@@ -123,7 +128,7 @@ export function taskMenu(tasks: Task[], context: { projects: Project[]; tags: Ta
     const allDone = tasks.every((task) => task.status === 'done');
 
     return [
-        { type: 'label', label: single ? single.key : `${tasks.length} Aufgaben` },
+        { type: 'label', label: single ? shortTitle(single.title) : `${tasks.length} Aufgaben` },
         ...(single && context.open ? [{ label: 'Öffnen', icon: 'arrow-up-right' as const, shortcut: 'enter', onSelect: () => context.open?.(single) }] : []),
         { type: 'separator' },
         { label: 'Status', lead: <StatusIcon status={single?.status ?? 'todo'} />, shortcut: 'S', items: statusEntries(tasks) },
@@ -138,8 +143,7 @@ export function taskMenu(tasks: Task[], context: { projects: Project[]; tags: Ta
         { type: 'separator' },
         ...(single
             ? [
-                  { label: 'Link kopieren', icon: 'link' as const, shortcut: 'shift+C', onSelect: () => copyText(taskUrl(single.key), 'Link kopiert') },
-                  { label: 'ID kopieren', icon: 'copy' as const, onSelect: () => copyText(single.key, `${single.key} kopiert`) },
+                  { label: 'Link kopieren', icon: 'link' as const, shortcut: 'shift+C', onSelect: () => copyText(taskUrl(single.id), 'Link kopiert') },
               ]
             : []),
         { type: 'separator' },

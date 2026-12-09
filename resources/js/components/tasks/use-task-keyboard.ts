@@ -121,7 +121,7 @@ export function useTaskKeyboard(options: Options): void {
             hidden: key !== '1' && key !== '0',
             run: () => updateTasks(targets(), { priority: key === '0' ? 'none' : PRIORITIES[Number(key) - 1] }),
         })),
-        { id: 'list-copy-link', keys: 'shift+c', label: 'Link kopieren', group: 'Aufgabe', run: () => cursorTask && copyText(taskUrl(cursorTask.key), 'Link kopiert') },
+        { id: 'list-copy-link', keys: 'shift+c', label: 'Link kopieren', group: 'Aufgabe', run: () => cursorTask && copyText(taskUrl(cursorTask.id), 'Link kopiert') },
         {
             id: 'list-menu',
             keys: '.',

@@ -15,7 +15,7 @@ import type { Doc, Project, Task } from '@/types';
 import { EmptyState, Widget } from '@/ui/data';
 import { ContextMenu } from '@/ui/menu';
 import { ViewHeader } from '@/ui/navigation';
-import { Button, Icon, LabelDot } from '@/ui/primitives';
+import { Button, Icon, LabelDot, StatusIcon } from '@/ui/primitives';
 import { setOpenTask } from '../tasks/index';
 
 type TaskSection = { type: 'task'; label: string; open: number; done: number; overdue: number; items: Task[] };
@@ -77,8 +77,8 @@ const SECTION_WIDGETS: { [K in Section['type']]: (section: Extract<Section, { ty
             <Widget title="Nächste 7 Tage" icon="calendar-days" count={section.items.length}>
                 {section.items.length > 0 ? (
                     section.items.map((task) => (
-                        <button key={task.id} type="button" className="sx-mini-row" onClick={() => setOpenTask(task.key)}>
-                            <span className="sx-row-id">{task.key}</span>
+                        <button key={task.id} type="button" className="sx-mini-row" onClick={() => setOpenTask(task.id)}>
+                            <StatusIcon status={task.status} />
                             <span className="sx-mini-title">{task.title}</span>
                             <DueLabel task={task} />
                         </button>

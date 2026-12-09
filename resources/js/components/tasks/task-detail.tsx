@@ -161,7 +161,7 @@ function Subtasks({ open }: { open: OpenTask }) {
                     <button type="button" className="sx-status-btn" aria-label="Erledigt umschalten" onClick={() => completeTasks([subtask])}>
                         <StatusIcon status={subtask.status} />
                     </button>
-                    <button type="button" className="sx-subtask-title" onClick={() => router.visit(window.location.pathname + `?open=${subtask.key}`, { preserveState: true, preserveScroll: true, only: ['openTask'] })}>
+                    <button type="button" className="sx-subtask-title" onClick={() => router.visit(window.location.pathname + `?open=${subtask.id}`, { preserveState: true, preserveScroll: true, only: ['openTask'] })}>
                         {subtask.title}
                     </button>
                     <DueLabel task={subtask} />
@@ -201,8 +201,8 @@ function TaskTimeline({ open }: { open: OpenTask }) {
 export function TaskDetail({ open, projects, tags, onClose }: { open: OpenTask; projects: Project[]; tags: Tag[]; onClose: () => void }) {
     const { task } = open;
     useEffect(() => {
-        rememberEntity({ type: 'task', id: task.id, title: task.title, subtitle: task.key, url: `/tasks/all?open=${task.key}`, icon: 'circle-check', closed: task.status === 'done' || task.status === 'canceled', trashed: false });
-    }, [task]);
+        rememberEntity({ type: 'task', id: task.id, title: task.title, subtitle: projectPath(task.project_id, projects) ?? 'Eingang', url: `/tasks/all?open=${task.id}`, icon: 'circle-check', closed: task.status === 'done' || task.status === 'canceled', trashed: false });
+    }, [task, projects]);
     const [recurrenceDialog, setRecurrenceDialog] = useState(false);
     const project = projects.find((item) => item.id === task.project_id);
     const taskTags = tags.filter((tag) => task.tag_ids.includes(tag.id));
@@ -222,14 +222,14 @@ export function TaskDetail({ open, projects, tags, onClose }: { open: OpenTask; 
     return (
         <div className="sx-detail" data-overlay-scope="detail">
             <div className="sx-detail-top">
-                <span className="sx-row-id">{task.key}</span>
+                <span className="sx-detail-context">{projectPath(task.project_id, projects) ?? 'Eingang'}</span>
                 {open.parent && (
-                    <button type="button" className="sx-crumb-btn" onClick={() => router.visit(window.location.pathname + `?open=${open.parent!.key}`, { preserveState: true, only: ['openTask'] })}>
+                    <button type="button" className="sx-crumb-btn" onClick={() => router.visit(window.location.pathname + `?open=${open.parent!.id}`, { preserveState: true, only: ['openTask'] })}>
                         <Icon name="corner-down-right" size={12} /> {open.parent.title}
                     </button>
                 )}
                 <span className="sx-grow" />
-                <IconButton icon="link" label="Link kopieren" shortcut="⇧C" size="sm" onClick={() => copyText(taskUrl(task.key), 'Link kopiert')} />
+                <IconButton icon="link" label="Link kopieren" shortcut="⇧C" size="sm" onClick={() => copyText(taskUrl(task.id), 'Link kopiert')} />
                 <DropdownMenu align="end" items={taskMenu([task], { projects, tags })} trigger={<IconButton icon="ellipsis" label="Mehr" size="sm" />} />
                 <IconButton icon="x" label="Schließen" shortcut="Esc" size="sm" onClick={onClose} />
             </div>

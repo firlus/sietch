@@ -158,7 +158,6 @@
 .sx-card.is-done .sx-card-title { color: var(--text-tertiary); }
 .sx-card.is-pending { animation: sx-pending 700ms var(--ease-out); }
 .sx-card-top { display: flex; align-items: center; gap: var(--space-6); }
-.sx-card-top .sx-row-id { min-width: 0; }
 .sx-card-title { overflow-wrap: anywhere; }
 .sx-card-meta { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-12); font-size: 12px; color: var(--text-tertiary); }
 .sx-card-meta:empty { display: none; }
@@ -357,3 +356,6 @@
 .sx-trash-row .sx-icon { color: var(--text-secondary); flex: none; }
 .sx-trash-title { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sx-trash-sub { flex: 1; min-width: 0; color: var(--text-tertiary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Task detail: context (project path) instead of a task number */
+.sx-detail-context { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 60%; }

@@ -27,8 +27,8 @@ export function openEntity(entity: EntityRef): void {
     if (entity.trashed) {
         return;
     }
-    if (entity.type === 'task' && entity.subtitle) {
-        openTaskPanel(entity.subtitle);
+    if (entity.type === 'task') {
+        openTaskPanel(entity.id);
 
         return;
     }

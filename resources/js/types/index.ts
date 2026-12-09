@@ -90,8 +90,6 @@ export type Tag = {
 
 export type Task = {
     id: string;
-    number: number;
-    key: string;
     title: string;
     description: string | null;
     status: TaskStatus;

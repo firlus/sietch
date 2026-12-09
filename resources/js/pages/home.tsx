@@ -23,7 +23,7 @@ function DashboardTask({ task }: { task: Task }) {
     const { projects = [], tags = [] } = usePage().props;
 
     return (
-        <ContextMenu items={() => taskMenu([task], { projects, tags, open: (item) => router.visit(`/tasks/all?open=${item.key}`) })}>
+        <ContextMenu items={() => taskMenu([task], { projects, tags, open: (item) => router.visit(`/tasks/all?open=${item.id}`) })}>
             <ListRow
                 dense
                 done={task.status === 'done'}
@@ -38,7 +38,7 @@ function DashboardTask({ task }: { task: Task }) {
                 title={task.title}
                 meta={<TaskMeta task={task} projects={projects} tags={tags} />}
                 trailing={<DueLabel task={task} />}
-                onClick={() => router.visit(`/tasks/today?open=${task.key}`)}
+                onClick={() => router.visit(`/tasks/today?open=${task.id}`)}
             />
         </ContextMenu>
     );

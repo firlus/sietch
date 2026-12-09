@@ -43,7 +43,6 @@ function Card({ task, tasks, projects, tags, focused, selected, hideProjectId, c
             >
                 <div className="sx-card-top">
                     <PriorityIcon priority={task.priority} />
-                    <span className="sx-row-id">{task.key}</span>
                     <span className="sx-grow" />
                     <DueLabel task={task} />
                 </div>
@@ -86,7 +85,7 @@ function Column({ status, tasks, children, onAdd }: { status: TaskStatus; tasks:
 }
 
 /** Board view: columns by status, cards with the same slots and menu as list rows. */
-export function TaskBoard({ tasks, projects, tags, openKey, onOpen, onClose, defaults, hideProjectId }: { tasks: Task[]; projects: Project[]; tags: Tag[]; openKey: string | null; onOpen: (task: Task) => void; onClose: () => void; defaults: TaskChanges; hideProjectId?: string | null }) {
+export function TaskBoard({ tasks, projects, tags, openId, onOpen, onClose, defaults, hideProjectId }: { tasks: Task[]; projects: Project[]; tags: Tag[]; openId: string | null; onOpen: (task: Task) => void; onClose: () => void; defaults: TaskChanges; hideProjectId?: string | null }) {
     const [cursorId, setCursorId] = useState<string | null>(null);
     const [selection, setSelection] = useState<Set<string>>(new Set());
     const [propertyMenu, setPropertyMenu] = useState<PropertyMenuRequest>(null);
@@ -97,13 +96,13 @@ export function TaskBoard({ tasks, projects, tags, openKey, onOpen, onClose, def
     const cursorColumn = columns.findIndex((column) => column.tasks.some((task) => task.id === cursorId));
 
     useEffect(() => {
-        const open = tasks.find((task) => task.key === openKey);
+        const open = tasks.find((task) => task.id === openId);
         if (open) {
             setCursorId(open.id);
         } else if (!cursorId || !order.some((task) => task.id === cursorId)) {
             setCursorId(order[0]?.id ?? null);
         }
-    }, [openKey, order.length]);
+    }, [openId, order.length]);
 
     const addIn = (status: TaskStatus) => setUi({ newTask: { defaults: { ...defaults, status } } });
 
@@ -115,7 +114,7 @@ export function TaskBoard({ tasks, projects, tags, openKey, onOpen, onClose, def
         setSelection,
         openTask: onOpen,
         closeTask: onClose,
-        isTaskOpen: !!openKey,
+        isTaskOpen: !!openId,
         newTask: () => addIn(cursorColumn >= 0 ? columns[cursorColumn].status : 'todo'),
         openProperty: (kind: PropertyKind, targets: Task[]) => {
             const node = document.querySelector(`[data-task-id="${targets[0].id}"]`);

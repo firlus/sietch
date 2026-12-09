@@ -110,7 +110,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             leading={
                 <>
                     <PriorityIcon priority={task.priority} />
-                    <span className="sx-row-id">{draft ? '…' : task.key}</span>
                     <button
                         type="button"
                         className="sx-status-btn"

@@ -2,7 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { router, usePage } from '@inertiajs/react';
 import { Command } from 'cmdk';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { projectTree } from '@/lib/projects';
+import { projectPath, projectTree } from '@/lib/projects';
 import { createTask, openTaskPanel, type OpenTask } from '@/lib/tasks';
 
 export { openTaskPanel };
@@ -196,11 +196,10 @@ export function CommandPalette() {
         id: `task:${task.id}`,
         type: 'task',
         title: task.title,
-        sub: task.key,
-        meta: task.project_id ? projects.find((project) => project.id === task.project_id)?.name : 'Eingang',
+        sub: projectPath(task.project_id, projects) ?? 'Eingang',
         muted: task.status === 'done' || task.status === 'canceled',
         lead: <StatusIcon status={task.status} />,
-        run: () => openTaskPanel(task.key),
+        run: () => openTaskPanel(task.id),
     });
 
     const entityItem = (entity: EntityRef & { snippet?: string | null }): Item => ({
