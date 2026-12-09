@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
+import { updateThreads } from '@/lib/mails';
 import { useConnectionStatus } from '@laravel/echo-react';
 import { useEffect, useMemo, useState } from 'react';
 import { newEntityEntries, useNewEntityContext } from '@/lib/create-actions';
@@ -81,6 +82,11 @@ function handleDrop(data: DragData, zone: 'before' | 'inside' | 'after', target:
     }
     if (data.type === 'doc') {
         moveDoc(data.doc, { project_id: target.id, folder_id: null });
+
+        return;
+    }
+    if (data.type === 'mail') {
+        updateThreads(data.threads, { project_id: target.id });
 
         return;
     }

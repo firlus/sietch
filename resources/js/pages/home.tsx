@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { formatDayLong, greeting, isoDate, today } from '@/lib/format';
+import { formatDayLong, formatListDate, greeting, isoDate, today } from '@/lib/format';
+import type { MailThread } from '@/lib/mails';
 import { taskMenu } from '@/lib/task-actions';
 import { completeTasks } from '@/lib/tasks';
 import { setUi } from '@/lib/ui-store';
@@ -16,7 +17,9 @@ type Dashboard = {
     upcoming: Task[];
     overdueCount: number;
     dueTodayCount: number;
-    inbox: { task: number; doc: number };
+    inbox: { task: number; doc: number; mail: number };
+    unreadMails: MailThread[] | null;
+    unreadMailCount: number;
     projects: Array<{ id: string; name: string; emoji: string | null; color: string; open: number; done: number }>;
 };
 
@@ -24,6 +27,7 @@ type Dashboard = {
 const INBOX_TYPES: Array<{ key: keyof Dashboard['inbox']; label: string; icon: IconName; href: string }> = [
     { key: 'task', label: 'Aufgaben', icon: 'circle-check', href: '/tasks/inbox' },
     { key: 'doc', label: 'Docs und Ordner', icon: 'notebook', href: '/docs/inbox' },
+    { key: 'mail', label: 'Mails', icon: 'mail', href: '/mail/inbox' },
 ];
 
 function DashboardTask({ task }: { task: Task }) {
@@ -54,11 +58,12 @@ function DashboardTask({ task }: { task: Task }) {
 export default function Home({ dashboard }: { dashboard: Dashboard }) {
     const { auth } = usePage().props;
     const name = auth.user?.name ?? '';
-    const inboxTotal = dashboard.inbox.task + dashboard.inbox.doc;
+    const inboxTotal = dashboard.inbox.task + dashboard.inbox.doc + (dashboard.inbox.mail ?? 0);
     const summary = [
         dashboard.dueTodayCount ? <Link key="today" href="/tasks/today">{dashboard.dueTodayCount === 1 ? '1 Aufgabe' : `${dashboard.dueTodayCount} Aufgaben`} heute fällig</Link> : null,
         dashboard.overdueCount ? <Link key="overdue" href="/tasks/today" className="sx-danger-link">{dashboard.overdueCount} überfällig</Link> : null,
         inboxTotal ? <Link key="inbox" href="/inbox">{inboxTotal} im Eingang</Link> : null,
+        dashboard.unreadMailCount ? <Link key="mail" href="/mail">{dashboard.unreadMailCount === 1 ? '1 ungelesene Mail' : `${dashboard.unreadMailCount} ungelesene Mails`}</Link> : null,
     ].filter(Boolean);
     const hasAnything = dashboard.due.length || dashboard.upcoming.length || dashboard.projects.length || inboxTotal;
 
@@ -90,6 +95,23 @@ export default function Home({ dashboard }: { dashboard: Dashboard }) {
                         <Widget title="Nächste 7 Tage" icon="calendar-days" count={dashboard.upcoming.length} action="Alle" actionShortcut="g u" onAction={() => router.visit('/tasks/upcoming')}>
                             {dashboard.upcoming.length ? dashboard.upcoming.map((task) => <DashboardTask key={task.id} task={task} />) : <p className="sx-muted small sx-widget-empty">Die nächste Woche ist frei.</p>}
                         </Widget>
+                        {dashboard.unreadMails && (
+                            <Widget title="Ungelesene Mails" icon="mail" count={dashboard.unreadMailCount} action="Alle" actionShortcut="g m" onAction={() => router.visit('/mail')}>
+                                {dashboard.unreadMails.length ? (
+                                    dashboard.unreadMails.map((thread) => (
+                                        <Link key={thread.id} href={`/mail?open=${thread.id}`} className="sx-mini-row">
+                                            <span className="sx-row-unread is-on" />
+                                            <span className="sx-mini-title">
+                                                <b>{thread.participants.join(', ')}</b> {thread.subject}
+                                            </span>
+                                            <span className="sx-muted small">{formatListDate(thread.date)}</span>
+                                        </Link>
+                                    ))
+                                ) : (
+                                    <p className="sx-muted small sx-widget-empty">Alles gelesen.</p>
+                                )}
+                            </Widget>
+                        )}
                         {inboxTotal > 0 && (
                             <Widget title="Eingang" icon="inbox" count={inboxTotal} action="Öffnen" actionShortcut="g i" onAction={() => router.visit('/inbox')} span={2}>
                                 {INBOX_TYPES.filter((type) => dashboard.inbox[type.key] > 0).map((type) => (

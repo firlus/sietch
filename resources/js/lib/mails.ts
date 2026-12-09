@@ -61,9 +61,9 @@ export type OpenMail = {
 
 export type MailChanges = Partial<{ is_read: boolean; is_archived: boolean; project_id: string | null; tag_ids: string[] }>;
 
-type MailProps = { threads?: { data: MailThread[]; has_more: boolean }; openThread?: OpenMail | null };
+type MailProps = { threads?: { data: MailThread[]; has_more: boolean }; openThread?: OpenMail | null; sections?: Array<{ type: string; items: unknown[] }> };
 
-const RELOAD = ['threads', 'openThread', 'mailboxes', 'overview', 'inboxCount', 'mails'];
+const RELOAD = ['threads', 'openThread', 'mailboxes', 'overview', 'inboxCount', 'sections', 'dashboard'];
 
 const optimistic = (callback: (props: MailProps) => Partial<MailProps>): OptimisticCallback => callback as unknown as OptimisticCallback;
 
@@ -99,11 +99,12 @@ function applyThread(thread: MailThread, changes: MailChanges): MailThread {
 function mapProps(props: MailProps, ids: string[], changes: MailChanges | null): Partial<MailProps> {
     const touches = (thread: MailThread) => thread.ids.some((id) => ids.includes(id));
     const result: Partial<MailProps> = {};
+    const apply = (threads: MailThread[]) => threads.flatMap((thread) => (!touches(thread) ? [thread] : changes === null || leavesView(thread, changes) ? [] : [applyThread(thread, changes)]));
     if (props.threads) {
-        result.threads = {
-            ...props.threads,
-            data: props.threads.data.flatMap((thread) => (!touches(thread) ? [thread] : changes === null || leavesView(thread, changes) ? [] : [applyThread(thread, changes)])),
-        };
+        result.threads = { ...props.threads, data: apply(props.threads.data) };
+    }
+    if (props.sections) {
+        result.sections = props.sections.map((section) => (section.type === 'mail' ? { ...section, items: apply(section.items as MailThread[]) } : section));
     }
     if (props.openThread && props.openThread.messages.some((message) => ids.includes(message.id)) && changes) {
         const { mail } = props.openThread;

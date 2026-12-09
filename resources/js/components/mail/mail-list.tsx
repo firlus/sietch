@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useDragSource } from '@/lib/dnd';
 import { copyText } from '@/lib/clipboard';
 import { startLinking } from '@/lib/link-actions';
 import { mailMenu, mailProjectEntries, mailTagEntries, toggleArchive, toggleRead, type MailMenuContext } from '@/lib/mail-actions';
@@ -8,8 +9,15 @@ import { useShortcuts, type Shortcut } from '@/lib/shortcuts';
 import type { Project, Tag } from '@/types';
 import { EmptyState } from '@/ui/data';
 import { ContextMenu, DropdownMenu, type MenuEntry } from '@/ui/menu';
-import { Button, Kbd } from '@/ui/primitives';
+import { Button, cx, Kbd } from '@/ui/primitives';
 import { MailRow } from './mail-row';
+
+/** A mail row that can be dragged onto a project in the sidebar (the selection moves along). */
+function DraggableMailRow({ dragThreads, thread, className, ...props }: ComponentProps<typeof MailRow> & { dragThreads: MailThread[] }) {
+    const drag = useDragSource(`mail:${thread.id}`, { type: 'mail', threads: dragThreads, label: dragThreads.length > 1 ? `${dragThreads.length} Konversationen` : thread.subject });
+
+    return <MailRow ref={drag.setNodeRef} {...drag.dragProps} {...props} thread={thread} className={cx(className, drag.isDragging && 'is-dragging')} />;
+}
 
 type MenuRequest = { items: MenuEntry[]; anchor: DOMRect } | null;
 
@@ -191,7 +199,8 @@ export function MailList({ threads, hasMore, projects, tags, openId, onOpen, onC
             {threads.length === 0 && <EmptyState icon="mail" title={empty.title} description={empty.description} />}
             {threads.map((thread) => (
                 <ContextMenu key={thread.id} items={menuFor(thread)} width={260}>
-                    <MailRow
+                    <DraggableMailRow
+                        dragThreads={selection.has(thread.id) ? selected : [thread]}
                         thread={thread}
                         projects={projects}
                         tags={tags}

@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\TaskStatus;
 use App\Events\EntityChanged;
 use App\Http\Resources\TaskResource;
+use App\Models\Mail;
 use App\Models\Project;
 use App\Models\Task;
 use App\Support\InboxSections;
+use App\Support\MailListPage;
 use App\Support\TaskFilters;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\Request;
@@ -53,6 +55,8 @@ class HomeController extends Controller
                     'inbox' => InboxSections::counts($user),
                     'upcoming' => TaskResource::collection($upcoming)->resolve(),
                     'projects' => $projects->all(),
+                    'unreadMails' => $user->mailboxes()->exists() ? MailListPage::threads($user, ['unread' => true], 'inbox', 8)['data'] : null,
+                    'unreadMailCount' => Mail::query()->ownedBy($user)->inInbox()->where('is_read', false)->distinct()->count('thread_key'),
                 ];
             }, on: EntityChanged::NAME, channel: $channel, throttle: 500),
         ]);

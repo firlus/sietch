@@ -25,6 +25,7 @@ final class InboxSections
     private const SECTIONS = [
         'task' => 'tasks',
         'doc' => 'docs',
+        'mail' => 'mails',
     ];
 
     /**
@@ -46,6 +47,7 @@ final class InboxSections
             'task' => self::openTasks($user)->count(),
             'doc' => Doc::query()->ownedBy($user)->whereNull('project_id')->whereNull('folder_id')->count()
                 + DocFolder::query()->ownedBy($user)->whereNull('project_id')->whereNull('parent_id')->count(),
+            'mail' => MailListPage::query($user, ['inbox' => true], 'inbox')->distinct()->count('thread_key'),
         ];
     }
 
@@ -77,6 +79,20 @@ final class InboxSections
             'label' => 'Docs',
             'folders' => $folders->map(fn (DocFolder $folder) => [...DocFolderResource::make($folder)->resolve(), 'doc_count' => $folder->docs_count])->all(),
             'items' => DocResource::collection($docs)->resolve(),
+        ];
+    }
+
+    /**
+     * Conversations without a project that still wait in the mail inbox.
+     *
+     * @return array<string, mixed>
+     */
+    private static function mails(User $user): array
+    {
+        return [
+            'type' => 'mail',
+            'label' => 'Mails',
+            'items' => MailListPage::threads($user, ['inbox' => true], 'inbox', 100)['data'],
         ];
     }
 

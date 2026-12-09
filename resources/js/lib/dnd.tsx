@@ -1,4 +1,5 @@
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core';
+import type { MailThread } from './mails';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Icon } from '@/ui/primitives';
 import type { IconName } from '@/ui/icons';
@@ -14,7 +15,8 @@ export type DragData =
     | { type: 'project'; id: string; label: string }
     | { type: 'doc'; doc: Doc; label: string }
     | { type: 'doc_folder'; folder: DocFolder; label: string }
-    | { type: 'mailbox_rule'; id: string; label: string };
+    | { type: 'mailbox_rule'; id: string; label: string }
+    | { type: 'mail'; threads: MailThread[]; label: string };
 
 export type DropZone = 'before' | 'inside' | 'after';
 
@@ -78,7 +80,7 @@ export function DndProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const icon: IconName = active?.type === 'project' ? 'folder-kanban' : active?.type === 'doc' ? 'notebook' : active?.type === 'doc_folder' ? 'folder' : active?.type === 'mailbox_rule' ? 'list-filter' : 'circle-check';
+    const icon: IconName = active?.type === 'project' ? 'folder-kanban' : active?.type === 'doc' ? 'notebook' : active?.type === 'doc_folder' ? 'folder' : active?.type === 'mailbox_rule' ? 'list-filter' : active?.type === 'mail' ? 'mail' : 'circle-check';
 
     return (
         <DndContext sensors={sensors} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => { setHover(null); setActive(null); }}>

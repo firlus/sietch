@@ -42,7 +42,7 @@ class InboxTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('inbox/index')
-                ->has('sections', 2)
+                ->has('sections', 3)
                 ->where('sections.0.type', 'task')
                 ->has('sections.0.items', 1)
                 ->where('sections.0.items.0.id', $task->id)

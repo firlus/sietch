@@ -1,5 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { MailReader } from '@/components/mail/mail-reader';
+import { MailRow } from '@/components/mail/mail-row';
+import { mailMenu, mailProjectEntries, toggleRead } from '@/lib/mail-actions';
+import { setMailViewFilter, setOpenMail, trashThreads, updateThreads, type MailThread, type OpenMail } from '@/lib/mails';
 import { TaskDetail } from '@/components/tasks/task-detail';
 import { DueLabel, TaskMeta } from '@/components/tasks/task-row';
 import AppLayout from '@/layouts/app-layout';
@@ -14,14 +18,15 @@ import type { Doc, DocFolder, Project, Tag, Task } from '@/types';
 import { EmptyState, ListGroupHeader, ListRow } from '@/ui/data';
 import { ContextMenu, DropdownMenu, type MenuEntry } from '@/ui/menu';
 import { ViewHeader } from '@/ui/navigation';
-import { Icon, PriorityIcon, StatusIcon } from '@/ui/primitives';
+import { cx, Icon, PriorityIcon, StatusIcon } from '@/ui/primitives';
 import { setOpenTask } from '../tasks/index';
 
 type TaskSection = { type: 'task'; label: string; items: Task[] };
 type DocSection = { type: 'doc'; label: string; folders: Array<DocFolder & { doc_count: number }>; items: Doc[] };
-type Section = TaskSection | DocSection;
+type MailSection = { type: 'mail'; label: string; items: MailThread[] };
+type Section = TaskSection | DocSection | MailSection;
 
-type Row = { kind: 'task'; id: string; task: Task } | { kind: 'doc'; id: string; doc: Doc } | { kind: 'folder'; id: string; folder: DocFolder & { doc_count: number } };
+type Row = { kind: 'mail'; id: string; thread: MailThread } | { kind: 'task'; id: string; task: Task } | { kind: 'doc'; id: string; doc: Doc } | { kind: 'folder'; id: string; folder: DocFolder & { doc_count: number } };
 
 type MenuRequest = { items: MenuEntry[]; anchor: DOMRect } | null;
 
@@ -30,6 +35,8 @@ function sectionRows(section: Section): Row[] {
     switch (section.type) {
         case 'task':
             return section.items.map((task) => ({ kind: 'task', id: task.id, task }));
+        case 'mail':
+            return section.items.map((thread) => ({ kind: 'mail', id: thread.id, thread }));
         case 'doc':
             return [...section.folders.map((folder) => ({ kind: 'folder' as const, id: folder.id, folder })), ...section.items.map((doc) => ({ kind: 'doc' as const, id: doc.id, doc }))];
     }
@@ -39,6 +46,8 @@ function rowMenu(row: Row, projects: Project[], tags: Tag[]): MenuEntry[] {
     switch (row.kind) {
         case 'task':
             return taskMenu([row.task], { projects, tags, open: (task) => setOpenTask(task.id) });
+        case 'mail':
+            return mailMenu([row.thread], { projects, tags, open: (thread) => setOpenMail(thread.id) });
         case 'doc':
             return docMenu(row.doc, { projects, tags });
         case 'folder':
@@ -51,6 +60,8 @@ function moveEntries(row: Row, projects: Project[]): MenuEntry[] {
     switch (row.kind) {
         case 'task':
             return projectEntries([row.task], projects);
+        case 'mail':
+            return mailProjectEntries([row.thread], projects);
         case 'doc':
             return projectPickerEntries(projects, row.doc.project_id, (projectId) => moveDoc(row.doc, { project_id: projectId, folder_id: null }));
         case 'folder':
@@ -61,6 +72,8 @@ function moveEntries(row: Row, projects: Project[]): MenuEntry[] {
 function openRow(row: Row): void {
     if (row.kind === 'task') {
         setOpenTask(row.id);
+    } else if (row.kind === 'mail') {
+        setOpenMail(row.id);
     } else if (row.kind === 'doc') {
         router.visit(docUrl(row.doc));
     } else {
@@ -72,6 +85,8 @@ function dragData(row: Row): DragData {
     switch (row.kind) {
         case 'task':
             return { type: 'task', tasks: [row.task], label: row.task.title };
+        case 'mail':
+            return { type: 'mail', threads: [row.thread], label: row.thread.subject };
         case 'doc':
             return { type: 'doc', doc: row.doc, label: row.doc.title };
         case 'folder':
@@ -84,7 +99,9 @@ function InboxRow({ row, focused, open, onFocus }: { row: Row; focused: boolean;
     const drag = useDragSource(`inbox:${row.id}`, dragData(row));
 
     const content =
-        row.kind === 'task' ? (
+        row.kind === 'mail' ? (
+            <MailRow thread={row.thread} projects={projects} tags={tags} focused={focused} className={cx('is-dense', open && 'is-open')} />
+        ) : row.kind === 'task' ? (
             <ListRow
                 dense
                 done={row.task.status === 'done'}
@@ -134,7 +151,7 @@ function InboxRow({ row, focused, open, onFocus }: { row: Row; focused: boolean;
  * The entity-agnostic inbox (G I): everything without a project, one section
  * per entity type. The goal is an empty inbox.
  */
-export default function InboxIndex({ sections, openTask }: { sections: Section[]; openTask: OpenTask | null }) {
+export default function InboxIndex({ sections, openTask, openThread }: { sections: Section[]; openTask: OpenTask | null; openThread: OpenMail | null }) {
     const { projects = [], tags = [] } = usePage().props;
     const rows = sections.flatMap(sectionRows);
     const [cursorId, setCursorId] = useState<string | null>(null);
@@ -152,6 +169,9 @@ export default function InboxIndex({ sections, openTask }: { sections: Section[]
         setCursorId(next.id);
         if (openTask && next.kind === 'task') {
             setOpenTask(next.id);
+        }
+        if (openThread && next.kind === 'mail') {
+            setOpenMail(next.id);
         }
         document.querySelector(`[data-inbox-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' });
     };
@@ -175,7 +195,21 @@ export default function InboxIndex({ sections, openTask }: { sections: Section[]
                     }
                 },
             },
-            { id: 'inbox-complete', keys: 'e', label: 'Erledigen', group: 'Eingang', run: () => cursor?.kind === 'task' && completeTasks([cursor.task]) },
+            {
+                id: 'inbox-complete',
+                keys: 'e',
+                label: 'Erledigen oder archivieren',
+                group: 'Eingang',
+                run: () => {
+                    if (cursor?.kind === 'task') {
+                        completeTasks([cursor.task]);
+                    } else if (cursor?.kind === 'mail') {
+                        move(1);
+                        updateThreads([cursor.thread], { is_archived: true });
+                    }
+                },
+            },
+            { id: 'inbox-read', keys: 'u', label: 'Gelesen / ungelesen', group: 'Eingang', run: () => cursor?.kind === 'mail' && toggleRead([cursor.thread]) },
             {
                 id: 'inbox-delete',
                 keys: ['backspace', 'delete'],
@@ -186,7 +220,9 @@ export default function InboxIndex({ sections, openTask }: { sections: Section[]
                         return;
                     }
                     move(1);
-                    if (cursor.kind === 'task') {
+                    if (cursor.kind === 'mail') {
+                        trashThreads([cursor.thread]);
+                    } else if (cursor.kind === 'task') {
                         deleteTasks([cursor.task]);
                     } else if (cursor.kind === 'doc') {
                         trashDoc(cursor.doc);
@@ -211,13 +247,19 @@ export default function InboxIndex({ sections, openTask }: { sections: Section[]
         !menu,
     );
 
-    const detail = openTask ? <TaskDetail key={openTask.task.id} open={openTask} projects={projects} tags={tags} onClose={() => setOpenTask(null)} /> : undefined;
+    const detail = openTask ? (
+        <TaskDetail key={openTask.task.id} open={openTask} projects={projects} tags={tags} onClose={() => setOpenTask(null)} />
+    ) : openThread ? (
+        <MailReader key={openThread.mail.id} open={openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} />
+    ) : undefined;
+
+    useEffect(() => setMailViewFilter((thread, changes) => ('is_archived' in changes && !!changes.is_archived) || ('project_id' in changes && changes.project_id !== null)), []);
 
     return (
         <AppLayout title="Eingang" detail={detail}>
             <ViewHeader icon="inbox" crumbs={['Eingang']} count={rows.length} />
             {rows.length === 0 ? (
-                <EmptyState icon="inbox" title="Eingang ist leer" description="Alles ohne Projekt landet hier: Aufgaben, Docs und Ordner. Drücke C, um etwas zu erfassen." action="Neue Aufgabe" shortcut="C" onAction={() => setUi({ newTask: { defaults: {} } })} />
+                <EmptyState icon="inbox" title="Eingang ist leer" description="Alles ohne Projekt landet hier: Aufgaben, Docs, Ordner und Mails. Drücke C, um etwas zu erfassen." action="Neue Aufgabe" shortcut="C" onAction={() => setUi({ newTask: { defaults: {} } })} />
             ) : (
                 <div className="sx-list" role="listbox" aria-label="Eingang">
                     {sections.map((section) => {
@@ -227,7 +269,7 @@ export default function InboxIndex({ sections, openTask }: { sections: Section[]
                             <div key={section.type} className="sx-list-group">
                                 <ListGroupHeader label={section.label} count={sectionItems.length} />
                                 {sectionItems.map((row) => (
-                                    <InboxRow key={row.id} row={row} focused={row.id === cursorId} open={row.kind === 'task' && openTask?.task.id === row.id} onFocus={() => setCursorId(row.id)} />
+                                    <InboxRow key={row.id} row={row} focused={row.id === cursorId} open={(row.kind === 'task' && openTask?.task.id === row.id) || (row.kind === 'mail' && !!openThread && row.thread.ids.includes(openThread.mail.id))} onFocus={() => setCursorId(row.id)} />
                                 ))}
                             </div>
                         );
