@@ -30,10 +30,9 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $emoji
  * @property string $color
  * @property float $position
- * @property bool $include_subproject_docs
  * @property Carbon|null $archived_at
  */
-#[Fillable(['parent_id', 'name', 'emoji', 'color', 'include_subproject_docs', 'position', 'archived_at'])]
+#[Fillable(['parent_id', 'name', 'emoji', 'color', 'position', 'archived_at'])]
 class Project extends Model implements Linkable
 {
     /** @use HasFactory<ProjectFactory> */
@@ -44,7 +43,6 @@ class Project extends Model implements Linkable
      */
     protected $attributes = [
         'color' => 'gray',
-        'include_subproject_docs' => false,
         'position' => 0,
     ];
 
@@ -215,7 +213,6 @@ class Project extends Model implements Linkable
     {
         return [
             'position' => 'float',
-            'include_subproject_docs' => 'boolean',
             'archived_at' => 'datetime',
         ];
     }

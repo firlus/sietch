@@ -39,10 +39,8 @@ class DocModelTest extends TestCase
 
     public function test_new_models_have_their_defaults_and_morph_aliases(): void
     {
-        $project = new Project;
         $doc = new Doc;
 
-        $this->assertFalse($project->include_subproject_docs);
         $this->assertSame('', $doc->body);
         $this->assertSame(Doc::class, Relation::getMorphedModel('doc'));
         $this->assertSame(DocFolder::class, Relation::getMorphedModel('doc_folder'));

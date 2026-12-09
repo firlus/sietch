@@ -10,10 +10,9 @@ use App\Models\Project;
 use App\Models\User;
 
 /**
- * The docs tree of a project. With "include_subproject_docs", each direct
- * subproject appears as a project folder holding what that subproject's own
- * docs view shows (its own setting decides about grandchildren). Built with
- * a fixed number of queries.
+ * The docs tree of a project. Every non-archived subproject appears as a
+ * project folder, nested as deep as the project tree, holding its own folders
+ * and docs. Built with a fixed number of queries.
  */
 final class DocTreeBuilder
 {
@@ -27,14 +26,14 @@ final class DocTreeBuilder
             ->whereIn('id', $project->subtreeIds())
             ->where(fn ($query) => $query->whereNull('archived_at')->orWhere('id', $project->id))
             ->orderBy('position')
-            ->get(['id', 'parent_id', 'name', 'emoji', 'color', 'position', 'include_subproject_docs']);
+            ->get(['id', 'parent_id', 'name', 'emoji', 'color', 'position']);
 
         $included = [$project->id];
         $virtual = [];
         $queue = [$project->id];
         while ($queue !== []) {
             $current = $subtree->firstWhere('id', array_shift($queue));
-            if ($current === null || ! $current->include_subproject_docs) {
+            if ($current === null) {
                 continue;
             }
             foreach ($subtree->where('parent_id', $current->id) as $child) {

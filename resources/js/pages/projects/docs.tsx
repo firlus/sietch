@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { projectCrumbs } from '@/components/project-crumb';
 import { ProjectHeader } from '@/components/project-header';
 import { useState } from 'react';
@@ -7,12 +7,11 @@ import { DocTree, flattenTree, treeRowId, useCollapsedFolders, type TreeRow } fr
 import AppLayout from '@/layouts/app-layout';
 import { copyText } from '@/lib/clipboard';
 import { createDoc, createFolder, docUrl, renameFolder, trashDoc, trashFolder } from '@/lib/docs';
-import { setSubprojectDocs } from '@/lib/projects';
 import { useShortcuts } from '@/lib/shortcuts';
 import { useCreateHere } from '@/lib/use-create-here';
 import type { Doc, DocTreeData, Project } from '@/types';
 import { EmptyState } from '@/ui/data';
-import { ContextMenu, DropdownMenu } from '@/ui/menu';
+import { ContextMenu } from '@/ui/menu';
 import { ViewHeader } from '@/ui/navigation';
 import { Button, IconButton } from '@/ui/primitives';
 
@@ -27,8 +26,6 @@ const RELOAD = ['openDoc', 'tree'];
 
 /** Project tab "Docs": folder tree on the left, the open doc next to it. */
 export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: ProjectDocsProps) {
-    const { projects = [] } = usePage().props;
-    const hasSubprojects = projects.some((item) => item.parent_id === project.id);
     const { collapsed, toggle } = useCollapsedFolders();
     const [cursorId, setCursorId] = useState<string | null>(openDoc?.doc.id ?? null);
     const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -117,13 +114,6 @@ export default function ProjectDocs({ project, breadcrumbs, tree, openDoc }: Pro
                 crumbs={crumbs}
                 actions={
                     <>
-                        {hasSubprojects && (
-                            <DropdownMenu
-                                align="end"
-                                items={[{ label: 'Docs von Unterprojekten einblenden', checked: project.include_subproject_docs, onSelect: () => setSubprojectDocs(project, !project.include_subproject_docs) }]}
-                                trigger={<IconButton icon="sliders-horizontal" label="Anzeige" size="sm" />}
-                            />
-                        )}
                         <IconButton icon="folder-plus" label="Neuer Ordner" size="sm" onClick={() => createFolder(containerFolderId ? { parent_id: containerFolderId } : { project_id: containerProjectId })} />
                         <Button size="sm" variant="primary" icon="plus" shortcut="C" onClick={() => newDoc()}>
                             Neuer Doc

@@ -34,7 +34,6 @@ final class ProjectRules
             'name' => ['sometimes', 'required', 'string', 'max:120'],
             'emoji' => ['sometimes', 'nullable', 'string', 'max:32'],
             'color' => ['sometimes', 'string', 'regex:'.LabelColor::paletteOrHexPattern()],
-            'include_subproject_docs' => ['sometimes', 'boolean'],
         ];
     }
 

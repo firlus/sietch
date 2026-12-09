@@ -67,13 +67,6 @@ export function archiveProject(project: Project, archived: boolean): void {
     toast({ title: archived ? `„${project.name}“ archiviert` : `„${project.name}“ wiederhergestellt`, action: 'Rückgängig', actionShortcut: 'mod+z', onAction: () => send(!archived) });
 }
 
-/** Show the docs of subprojects as project folders in this project's docs tree. */
-export function setSubprojectDocs(project: Project, include: boolean): void {
-    const send = (value: boolean) => router.patch(`/projects/${project.id}`, { include_subproject_docs: value }, options);
-    send(include);
-    pushUndo({ label: 'Anzeige', undo: () => send(!include), redo: () => send(include) });
-}
-
 /** The context menu of a project, wherever it appears (sidebar, breadcrumb, header). */
 export function projectMenu(project: Project): MenuEntry[] {
     return [
@@ -86,7 +79,6 @@ export function projectMenu(project: Project): MenuEntry[] {
         { label: 'Neues Unterprojekt', icon: 'folder-plus', onSelect: () => setUi({ projectDialog: { parentId: project.id } }) },
         { type: 'separator' },
         { label: 'Umbenennen, Emoji und Farbe…', icon: 'pencil', onSelect: () => setUi({ projectDialog: { project } }) },
-        { label: 'Docs von Unterprojekten einblenden', icon: 'layers', checked: project.include_subproject_docs, onSelect: () => setSubprojectDocs(project, !project.include_subproject_docs) },
         { label: 'Auf oberste Ebene verschieben', icon: 'arrow-left', disabled: !project.parent_id, onSelect: () => moveProject(project, null) },
         project.archived_at
             ? { label: 'Wiederherstellen', icon: 'archive', onSelect: () => archiveProject(project, false) }

@@ -25,7 +25,6 @@ export type Project = {
     emoji: string | null;
     /** A label color key or a custom "#rrggbb" value. */
     color: string;
-    include_subproject_docs: boolean;
     position: number;
     archived_at: string | null;
     open_task_count: number;

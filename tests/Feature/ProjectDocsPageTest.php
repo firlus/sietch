@@ -13,14 +13,14 @@ class ProjectDocsPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_docs_tab_lists_only_this_projects_folders_and_docs(): void
+    public function test_the_docs_tab_lists_the_folders_and_docs_of_this_project_subtree(): void
     {
         $user = $this->workspaceUser();
         $project = Project::factory()->create(['user_id' => $user->id]);
         $child = Project::factory()->childOf($project)->create();
         $folder = DocFolder::factory()->inProject($project)->create();
         $doc = Doc::factory()->inFolder($folder)->create();
-        Doc::factory()->inProject($child)->create();
+        $childDoc = Doc::factory()->inProject($child)->create();
         Doc::factory()->create(['user_id' => $user->id]);
 
         $this->actingAs($user)->get("/projects/{$project->id}/docs")
@@ -28,8 +28,9 @@ class ProjectDocsPageTest extends TestCase
                 ->component('projects/docs')
                 ->where('project.id', $project->id)
                 ->has('tree.folders', 1)
-                ->has('tree.docs', 1)
-                ->where('tree.docs.0.id', $doc->id)
+                ->has('tree.docs', 2)
+                ->where('tree.docs', fn ($docs) => collect($docs)->pluck('id')->sort()->values()->all() === collect([$doc->id, $childDoc->id])->sort()->values()->all())
+                ->has('tree.projects', 1)
                 ->where('openDoc', null));
     }
 
