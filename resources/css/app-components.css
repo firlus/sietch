@@ -274,7 +274,6 @@
 .sx-editor .cm-hr { display: inline-block; width: 100%; height: 1px; vertical-align: middle; background: var(--border-strong); }
 .sx-editor .cm-task-checkbox { accent-color: var(--accent); margin: 0 var(--space-4) 0 0; vertical-align: -2px; cursor: pointer; }
 .sx-editor .cm-mention-raw { color: var(--text-secondary); font-family: var(--font-mono); font-size: .9em; }
-.sx-editor .cm-tooltip-autocomplete { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 
 /* ---------- Mention chip */
 .sx-mention { display: inline-flex; align-items: center; gap: var(--space-4); max-width: 100%; padding: 0 var(--space-4); border-radius: var(--radius-xs); background: var(--bg-active); color: var(--text-primary); line-height: inherit; vertical-align: baseline; cursor: pointer; white-space: nowrap; }
@@ -285,13 +284,7 @@
 .sx-mention.is-trashed { cursor: default; color: var(--text-tertiary); }
 .sx-mention.is-trashed .sx-mention-title { text-decoration: line-through; }
 .sx-markdown--full { font-size: 15px; line-height: 24px; max-width: 72ch; }
-.sx-editor .cm-tooltip.cm-tooltip-autocomplete { background: var(--bg-overlay); border: 0; border-radius: var(--radius-md); box-shadow: var(--shadow-popover); padding: var(--space-4); font-family: var(--font-sans); }
-.sx-editor .cm-tooltip-autocomplete > ul { max-height: 288px; min-width: 280px; max-width: 420px; }
-.sx-editor .cm-tooltip-autocomplete > ul > li.cm-mention-option { display: flex; align-items: center; gap: var(--space-8); height: 32px; padding: 0 var(--space-8); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 13px; position: relative; }
-.sx-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--bg-hover); color: var(--text-primary); }
-.sx-editor .cm-tooltip-autocomplete > ul > li[aria-selected]::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: var(--accent); }
-.sx-editor .cm-completionLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sx-editor .cm-completionDetail { color: var(--text-tertiary); font-style: normal; font-size: 12px; margin-left: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+/* Mention picker: colours and shape come from mentionTheme in mention-completion.ts, which outranks CodeMirror's light/dark base theme. */
 .cm-mention-option-icon { width: 14px; height: 14px; flex: none; background: var(--text-secondary); mask-repeat: no-repeat; mask-position: center; mask-size: 14px; }
 .cm-mention-option-icon.mention-task { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
 .cm-mention-option-icon.mention-doc { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6h4M2 10h4M2 14h4M2 18h4'/%3E%3Crect width='16' height='20' x='4' y='2' rx='2'/%3E%3Cpath d='M16 2v20'/%3E%3C/svg%3E"); }

@@ -1,5 +1,6 @@
 import { autocompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import type { Extension } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import type { EntityRef } from '@/types';
 import { mentionsField, setMentions } from './mentions-state';
 import { findMentions, mentionQueryBefore, mentionToken } from './syntax';
@@ -70,9 +71,28 @@ async function mentionSource(context: CompletionContext): Promise<CompletionResu
     return { from: query.from, to: context.pos, options, filter: false };
 }
 
+const picker = '& .cm-tooltip.cm-tooltip-autocomplete';
+
+/**
+ * The picker looks like the omni-search in both themes. CodeMirror's base
+ * theme colours tooltips for a light editor (light background, blue
+ * selection); these rules are more specific and use only tokens, so they win
+ * wherever the tooltip is rendered.
+ */
+const mentionTheme = EditorView.theme({
+    [picker]: { background: 'var(--bg-overlay)', color: 'var(--text-primary)', border: '0', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-popover)', padding: 'var(--space-4)', fontFamily: 'var(--font-sans)' },
+    [`${picker} > ul`]: { maxHeight: '288px', minWidth: '280px', maxWidth: '420px', fontFamily: 'var(--font-sans)' },
+    [`${picker} > ul > li`]: { display: 'flex', alignItems: 'center', gap: 'var(--space-8)', height: '32px', padding: '0 var(--space-8)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', background: 'transparent', fontSize: '13px', position: 'relative' },
+    [`${picker} > ul > li[aria-selected]`]: { background: 'var(--bg-hover)', color: 'var(--text-primary)' },
+    [`${picker} > ul > li[aria-selected]::before`]: { content: "''", position: 'absolute', left: '0', top: '6px', bottom: '6px', width: '2px', borderRadius: '1px', background: 'var(--accent)' },
+    [`${picker} .cm-completionLabel`]: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' },
+    [`${picker} .cm-completionDetail`]: { color: 'var(--text-tertiary)', fontStyle: 'normal', fontSize: '12px', marginLeft: '0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '40%' },
+    [`${picker} li[aria-selected] .cm-completionDetail`]: { color: 'var(--text-secondary)' },
+});
+
 /** Autocomplete for [[ and @ mentions over tasks, docs and projects. */
 export function mentionCompletion(): Extension {
-    return autocompletion({
+    return [mentionTheme, autocompletion({
         override: [mentionSource],
         icons: false,
         closeOnBlur: true,
@@ -88,5 +108,5 @@ export function mentionCompletion(): Extension {
                 },
             },
         ],
-    });
+    })];
 }
