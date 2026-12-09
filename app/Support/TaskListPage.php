@@ -128,6 +128,7 @@ final class TaskListPage
             'subtasks' => TaskResource::collection($subtasks)->resolve(),
             'comments' => CommentResource::collection($task->comments)->resolve(),
             'activities' => ActivityResource::collection($task->activities)->resolve(),
+            'mentions' => MentionMap::for($user, $task->description, ...$task->comments->pluck('body')->all()),
         ];
     }
 }

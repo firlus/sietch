@@ -30,6 +30,23 @@ export type Project = {
     open_task_count: number;
 };
 
+export type EntityType = 'task' | 'doc' | 'project';
+
+/** A linkable entity as presented by App\Support\Entities::present(). */
+export type EntityRef = {
+    type: EntityType;
+    id: string;
+    title: string;
+    subtitle: string | null;
+    url: string;
+    icon: string;
+    closed: boolean;
+    trashed: boolean;
+};
+
+/** Resolved mention tokens, keyed by "type:id". */
+export type MentionMap = Record<string, EntityRef>;
+
 export type Tag = {
     id: string;
     name: string;

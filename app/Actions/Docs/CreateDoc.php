@@ -2,17 +2,19 @@
 
 namespace App\Actions\Docs;
 
+use App\Actions\Links\SyncMentions;
 use App\Actions\Tags\SyncTags;
 use App\Models\Doc;
 use App\Models\DocFolder;
 use App\Support\Actor;
 use App\Support\LiveUpdates;
+use App\Support\Mentions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class CreateDoc
 {
-    public function __construct(private SyncTags $syncTags) {}
+    public function __construct(private SyncTags $syncTags, private SyncMentions $syncMentions) {}
 
     /**
      * Create a doc. A doc in a folder always takes the folder's project.
@@ -24,7 +26,7 @@ class CreateDoc
         $data = Validator::make($input, DocRules::createDoc($actor->user))->validate();
         $tagIds = $data['tag_ids'] ?? [];
         unset($data['tag_ids']);
-        $data['body'] = (string) ($data['body'] ?? '');
+        $data['body'] = (string) Mentions::normalize($actor->user, (string) ($data['body'] ?? ''));
 
         if (! empty($data['folder_id'])) {
             $data['project_id'] = DocFolder::query()->whereKey($data['folder_id'])->value('project_id');
@@ -37,6 +39,7 @@ class CreateDoc
             $doc->save();
 
             $this->syncTags->handle($doc, $tagIds);
+            $this->syncMentions->handle($actor, $doc, 'body', $doc->body);
             $doc->recordActivity($actor, 'created');
 
             return $doc;

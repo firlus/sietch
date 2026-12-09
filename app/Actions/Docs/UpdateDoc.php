@@ -2,6 +2,7 @@
 
 namespace App\Actions\Docs;
 
+use App\Actions\Links\SyncMentions;
 use App\Actions\Tags\SyncTags;
 use App\Models\Activity;
 use App\Models\Doc;
@@ -10,6 +11,7 @@ use App\Models\Project;
 use App\Models\Tag;
 use App\Support\Actor;
 use App\Support\LiveUpdates;
+use App\Support\Mentions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -20,7 +22,7 @@ class UpdateDoc
      */
     public const BODY_HISTORY_MINUTES = 10;
 
-    public function __construct(private SyncTags $syncTags) {}
+    public function __construct(private SyncTags $syncTags, private SyncMentions $syncMentions) {}
 
     /**
      * Change title, body, project, folder, position or tags. Moving into a
@@ -35,7 +37,7 @@ class UpdateDoc
         $tagIds = array_key_exists('tag_ids', $data) ? $data['tag_ids'] : null;
         unset($data['tag_ids']);
         if (array_key_exists('body', $data)) {
-            $data['body'] = (string) $data['body'];
+            $data['body'] = (string) Mentions::normalize($actor->user, (string) $data['body']);
         }
 
         if (! empty($data['folder_id'])) {
@@ -62,6 +64,9 @@ class UpdateDoc
             }
             if ($tagIds !== null) {
                 $this->syncTags->handle($doc, $tagIds);
+            }
+            if (array_key_exists('body', $data)) {
+                $this->syncMentions->handle($actor, $doc, 'body', $doc->body);
             }
 
             $changes = [];

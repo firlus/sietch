@@ -2,6 +2,7 @@
 
 namespace App\Actions\Tasks;
 
+use App\Actions\Links\SyncMentions;
 use App\Actions\Tags\SyncTags;
 use App\Enums\TaskStatus;
 use App\Models\Project;
@@ -9,6 +10,7 @@ use App\Models\Tag;
 use App\Models\Task;
 use App\Support\Actor;
 use App\Support\LiveUpdates;
+use App\Support\Mentions;
 use App\Support\Recurrence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +24,7 @@ class UpdateTask
      */
     private const TRACKED = ['title', 'description', 'status', 'priority', 'project_id', 'parent_id', 'due_date', 'due_time', 'start_date', 'duration_minutes', 'recurrence_rule', 'recurrence_mode'];
 
-    public function __construct(private SyncTags $syncTags) {}
+    public function __construct(private SyncTags $syncTags, private SyncMentions $syncMentions) {}
 
     /**
      * Change any task properties. Completing a recurring task moves it to its
@@ -37,6 +39,9 @@ class UpdateTask
         $tagIds = array_key_exists('tag_ids', $data) ? $data['tag_ids'] : null;
         unset($data['tag_ids']);
 
+        if (array_key_exists('description', $data)) {
+            $data['description'] = Mentions::normalize($actor->user, $data['description']);
+        }
         if (! empty($data['recurrence_rule'])) {
             $data['recurrence_rule'] = Recurrence::normalize($data['recurrence_rule']);
         }
@@ -67,6 +72,9 @@ class UpdateTask
             }
             if ($tagIds !== null) {
                 $this->syncTags->handle($task, $tagIds);
+            }
+            if (array_key_exists('description', $data)) {
+                $this->syncMentions->handle($actor, $task, 'description', $task->description);
             }
 
             $changes = $this->diff($before, $this->snapshot($task));

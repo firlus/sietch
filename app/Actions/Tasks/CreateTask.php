@@ -2,19 +2,21 @@
 
 namespace App\Actions\Tasks;
 
+use App\Actions\Links\SyncMentions;
 use App\Actions\Tags\SyncTags;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Actor;
 use App\Support\LiveUpdates;
+use App\Support\Mentions;
 use App\Support\Recurrence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class CreateTask
 {
-    public function __construct(private SyncTags $syncTags) {}
+    public function __construct(private SyncTags $syncTags, private SyncMentions $syncMentions) {}
 
     /**
      * @param  array<string, mixed>  $input
@@ -25,6 +27,9 @@ class CreateTask
         $tagIds = $data['tag_ids'] ?? [];
         unset($data['tag_ids']);
 
+        if (isset($data['description'])) {
+            $data['description'] = Mentions::normalize($actor->user, $data['description']);
+        }
         if (! empty($data['recurrence_rule'])) {
             $data['recurrence_rule'] = Recurrence::normalize($data['recurrence_rule']);
         }
@@ -47,6 +52,7 @@ class CreateTask
             $task->save();
 
             $this->syncTags->handle($task, $tagIds);
+            $this->syncMentions->handle($actor, $task, 'description', $task->description);
             $task->recordActivity($actor, 'created');
 
             return $task;
