@@ -3,10 +3,13 @@ import { router, usePage } from '@inertiajs/react';
 import { Command } from 'cmdk';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { projectTree } from '@/lib/projects';
-import { createTask, type OpenTask } from '@/lib/tasks';
+import { createTask, openTaskPanel, type OpenTask } from '@/lib/tasks';
+
+export { openTaskPanel };
 import { toggleTheme } from '@/lib/theme';
+import { linkEntities } from '@/lib/link-actions';
 import { setUi, useUi } from '@/lib/ui-store';
-import type { Task } from '@/types';
+import type { EntityRef, Task } from '@/types';
 import type { IconName } from '@/ui/icons';
 import { cx, EntityIcon, Icon, Kbd, LabelDot, StatusIcon, type EntityType } from '@/ui/primitives';
 
@@ -32,7 +35,14 @@ const SCOPES: Array<{ id: Scope; label: string; prefix?: string }> = [
     { id: 'action', label: 'Befehle', prefix: '>' },
 ];
 
-const GROUP_LABELS: Record<string, string> = { action: 'Befehle', task: 'Aufgaben', project: 'Projekte', more: 'Weitere Treffer' };
+const GROUP_LABELS: Record<string, string> = { action: 'Befehle', task: 'Aufgaben', project: 'Projekte', more: 'Weitere Treffer', link: 'Verknüpfen mit …' };
+
+/** "task:ULID" item IDs → entity reference, for linking. */
+function entityOf(itemId: string): { type: string; id: string } | null {
+    const [type, id] = itemId.split(':');
+
+    return ['task', 'doc', 'project'].includes(type) && id ? { type, id } : null;
+}
 
 function highlight(text: string, query: string): ReactNode {
     if (!query) {
@@ -52,23 +62,13 @@ function highlight(text: string, query: string): ReactNode {
     );
 }
 
-/** Opens a task in the current list view's detail panel, or in "Alle Aufgaben". */
-export function openTaskPanel(key: string): void {
-    const url = new URL(window.location.href);
-    const isTaskView = url.pathname.startsWith('/tasks') || url.pathname.startsWith('/projects/');
-    if (!isTaskView) {
-        router.visit(`/tasks/all?open=${key}`);
-
-        return;
-    }
-    url.searchParams.set('open', key);
-    router.visit(url.pathname + url.search, { preserveState: true, preserveScroll: true, only: ['openTask'] });
-}
-
 export function CommandPalette() {
     const open = useUi((state) => state.palette.open);
     const initialQuery = useUi((state) => state.palette.query);
-    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null }>();
+    const linkFrom = useUi((state) => state.palette.linkFrom);
+    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null; doc?: { doc: { id: string } } | null }>();
+    const [selected, setSelected] = useState('');
+    const [entities, setEntities] = useState<EntityRef[]>([]);
     const projects = props.projects ?? [];
     const [input, setInput] = useState('');
     const [scope, setScope] = useState<Scope>('all');
@@ -80,6 +80,7 @@ export function CommandPalette() {
             setInput(initialQuery ?? '');
             setScope('all');
             setRemote([]);
+            setEntities([]);
         }
     }, [open, initialQuery]);
 
@@ -119,7 +120,26 @@ export function CommandPalette() {
         };
     }, [needle, activeScope, open, query]);
 
+    useEffect(() => {
+        if (!open || !linkFrom) {
+            return;
+        }
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            fetch(`/entities/search?q=${encodeURIComponent(input.trim())}`, { headers: { Accept: 'application/json' }, signal: controller.signal })
+                .then((response) => (response.ok ? response.json() : { results: [] }))
+                .then((data: { results: EntityRef[] }) => setEntities(data.results.filter((entity) => !(entity.type === linkFrom.type && entity.id === linkFrom.id))))
+                .catch(() => undefined);
+        }, 120);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [open, linkFrom, input]);
+
     const close = () => setUi({ palette: { open: false } });
+    const openEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.doc ? { type: 'doc', id: props.doc.doc.id } : null;
     const go = (href: string) => () => router.visit(href);
 
     const actions: Item[] = useMemo(() => {
@@ -197,6 +217,20 @@ export function CommandPalette() {
     if ((activeScope === 'all' || activeScope === 'task') && moreTasks.length) {
         groups.push(['more', moreTasks.slice(0, limit)]);
     }
+    if (linkFrom) {
+        groups.length = 0;
+        groups.push([
+            'link',
+            entities.map((entity) => ({
+                id: `${entity.type}:${entity.id}`,
+                type: (entity.type === 'doc' ? 'doc' : entity.type) as EntityType,
+                title: entity.title,
+                sub: entity.subtitle ?? undefined,
+                muted: entity.closed,
+                run: () => linkEntities(linkFrom, entity),
+            })),
+        ]);
+    }
     const nonEmpty = groups.filter(([, items]) => items.length > 0);
 
     const createFromQuery = () => {
@@ -218,7 +252,22 @@ export function CommandPalette() {
                         className="sx-cmdk"
                         shouldFilter={false}
                         loop
+                        value={selected}
+                        onValueChange={setSelected}
                         onKeyDown={(event) => {
+                            if (event.key === 'Enter' && event.altKey && !linkFrom && openEntity) {
+                                const target = entityOf(selected);
+                                if (target && !(target.type === openEntity.type && target.id === openEntity.id)) {
+                                    event.preventDefault();
+                                    linkEntities(openEntity, target);
+                                    close();
+                                }
+
+                                return;
+                            }
+                            if (linkFrom) {
+                                return;
+                            }
                             if (event.key === 'Tab') {
                                 event.preventDefault();
                                 const index = SCOPES.findIndex((item) => item.id === scope);
@@ -233,27 +282,29 @@ export function CommandPalette() {
                     >
                         <div className="sx-cmdk-input">
                             <Icon name="search" size={16} />
-                            {activeScope !== 'all' && <span className="sx-cmdk-scope">{SCOPES.find((item) => item.id === activeScope)?.label}</span>}
-                            <Command.Input autoFocus value={input} onValueChange={setInput} placeholder="Suchen oder Befehl eingeben…" />
+                            {linkFrom ? <span className="sx-cmdk-scope">Verknüpfen: {linkFrom.title}</span> : activeScope !== 'all' && <span className="sx-cmdk-scope">{SCOPES.find((item) => item.id === activeScope)?.label}</span>}
+                            <Command.Input autoFocus value={input} onValueChange={setInput} placeholder={linkFrom ? 'Verknüpfen mit …' : 'Suchen oder Befehl eingeben…'} />
                             <Kbd keys="esc" size="sm" />
                         </div>
-                        <div className="sx-cmdk-scopes" role="tablist">
+                        {!linkFrom && <div className="sx-cmdk-scopes" role="tablist">
                             {SCOPES.map((item) => (
                                 <button key={item.id} type="button" role="tab" aria-selected={activeScope === item.id} className={cx('sx-chip', activeScope === item.id && 'is-on')} onClick={() => setScope(item.id)}>
                                     {item.label}
                                     {item.prefix && <span className="sx-chip-prefix">{item.prefix === '>' ? '>' : `${item.prefix}:`}</span>}
                                 </button>
                             ))}
-                        </div>
+                        </div>}
                         <Command.List className="sx-cmdk-list">
                             {nonEmpty.length === 0 && (
                                 <div className="sx-cmdk-empty">
-                                    {needle ? (
+                                    {needle && linkFrom ? (
+                                        <>Nichts gefunden für „{input.trim()}“.</>
+                                    ) : needle ? (
                                         <>
                                             Nichts gefunden für „{query.trim()}“. <span className="sx-muted">Mit</span> <Kbd keys="mod+enter" size="sm" /> <span className="sx-muted">als neue Aufgabe anlegen.</span>
                                         </>
                                     ) : (
-                                        <span className="sx-muted">Tippe, um Aufgaben, Projekte und Befehle zu finden.</span>
+                                        <span className="sx-muted">{linkFrom ? 'Tippe, um eine Aufgabe, einen Doc oder ein Projekt zu finden.' : 'Tippe, um Aufgaben, Projekte und Befehle zu finden.'}</span>
                                     )}
                                 </div>
                             )}
@@ -284,8 +335,13 @@ export function CommandPalette() {
                                 <Kbd keys={['up', 'down']} size="sm" /> Navigieren
                             </span>
                             <span>
-                                <Kbd keys="enter" size="sm" /> Öffnen
+                                <Kbd keys="enter" size="sm" /> {linkFrom ? 'Verknüpfen' : 'Öffnen'}
                             </span>
+                            {!linkFrom && openEntity && (
+                                <span>
+                                    <Kbd keys="alt+enter" size="sm" /> Verknüpfen
+                                </span>
+                            )}
                             <span>
                                 <Kbd keys="tab" size="sm" /> Bereich
                             </span>
