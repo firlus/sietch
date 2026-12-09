@@ -27,7 +27,7 @@ final class MailListPage
     public const PAGE = 50;
 
     /**
-     * @param  array{mailbox?: Mailbox, inbox?: bool, project?: Project}  $scope
+     * @param  array{mailbox?: Mailbox, inbox?: bool, unread?: bool, project?: Project}  $scope
      * @return array<string, mixed>
      */
     public static function props(Request $request, string $view, array $scope = []): array
@@ -54,7 +54,7 @@ final class MailListPage
     }
 
     /**
-     * @param  array{mailbox?: Mailbox, inbox?: bool, project?: Project}  $scope
+     * @param  array{mailbox?: Mailbox, inbox?: bool, unread?: bool, project?: Project}  $scope
      * @return Builder<Mail>
      */
     public static function query(User $user, array $scope, string $folder): Builder
@@ -67,6 +67,9 @@ final class MailListPage
         };
         if (isset($scope['mailbox'])) {
             $query->where('mailbox_id', $scope['mailbox']->id);
+        }
+        if ($scope['unread'] ?? false) {
+            $query->where('is_read', false);
         }
         if ($scope['inbox'] ?? false) {
             $query->whereNull('project_id');
@@ -81,7 +84,7 @@ final class MailListPage
     /**
      * One row per conversation: its newest mail in the view plus count, unread state and participants.
      *
-     * @param  array{mailbox?: Mailbox, inbox?: bool, project?: Project}  $scope
+     * @param  array{mailbox?: Mailbox, inbox?: bool, unread?: bool, project?: Project}  $scope
      * @return array{data: array<int, array<string, mixed>>, has_more: bool}
      */
     public static function threads(User $user, array $scope, string $folder, int $limit = self::PAGE): array

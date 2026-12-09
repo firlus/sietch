@@ -50,6 +50,14 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->hasMany(Tag::class);
     }
 
+    /**
+     * @return HasMany<Mailbox, $this>
+     */
+    public function mailboxes(): HasMany
+    {
+        return $this->hasMany(Mailbox::class);
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->is_super_admin;

@@ -6,7 +6,8 @@ import { TaskDetail } from '@/components/tasks/task-detail';
 import { DueLabel } from '@/components/tasks/task-row';
 import AppLayout from '@/layouts/app-layout';
 import { createDoc, docMenu, docUrl } from '@/lib/docs';
-import { formatTimestamp } from '@/lib/format';
+import { formatListDate, formatTimestamp } from '@/lib/format';
+import type { MailThread } from '@/lib/mails';
 import { projectMenu } from '@/lib/projects';
 import type { OpenTask } from '@/lib/tasks';
 import { setUi } from '@/lib/ui-store';
@@ -20,7 +21,8 @@ import { setOpenTask } from '../tasks/index';
 
 type TaskSection = { type: 'task'; label: string; open: number; done: number; overdue: number; items: Task[] };
 type DocSection = { type: 'doc'; label: string; count: number; items: Doc[] };
-type Section = TaskSection | DocSection;
+type MailSection = { type: 'mail'; label: string; total: number; unread: number; items: MailThread[] };
+type Section = TaskSection | DocSection | MailSection;
 
 type Overview = {
     sections: Section[];
@@ -55,6 +57,23 @@ type SectionContext = { project: Project; projects: Project[]; tags: NonNullable
  * server (`ProjectController::overview`) and one entry here.
  */
 const SECTION_WIDGETS: { [K in Section['type']]: (section: Extract<Section, { type: K }>, context: SectionContext) => ReactNode } = {
+    mail: (section, { project }) => (
+        <Widget title={section.label} icon="mail" count={section.unread || undefined} action="Alle Mails" onAction={() => router.visit(`/projects/${project.id}/mail`)}>
+            {section.items.length > 0 ? (
+                section.items.map((thread) => (
+                    <button key={thread.id} type="button" className="sx-mini-row" onClick={() => router.visit(`/projects/${project.id}/mail?open=${thread.id}`)}>
+                        <span className={thread.unread ? 'sx-row-unread is-on' : 'sx-row-unread'} />
+                        <span className="sx-mini-title">
+                            {thread.unread ? <b>{thread.participants.join(', ')}</b> : thread.participants.join(', ')} {thread.subject}
+                        </span>
+                        <span className="sx-muted small">{formatListDate(thread.date)}</span>
+                    </button>
+                ))
+            ) : (
+                <p className="sx-muted small sx-widget-empty">Keine Mail wartet. {section.total} im Archiv oder gesendet.</p>
+            )}
+        </Widget>
+    ),
     task: (section, { project }) => (
         <>
             <Widget title={section.label} icon="circle-check" count={section.open} action="Alle Aufgaben" onAction={() => router.visit(`/projects/${project.id}/tasks`)}>
@@ -109,7 +128,7 @@ const SECTION_WIDGETS: { [K in Section['type']]: (section: Extract<Section, { ty
 };
 
 function isEmpty(section: Section): boolean {
-    return section.type === 'task' ? section.open + section.done === 0 : section.count === 0;
+    return section.type === 'task' ? section.open + section.done === 0 : section.type === 'mail' ? section.total === 0 : section.count === 0;
 }
 
 /**

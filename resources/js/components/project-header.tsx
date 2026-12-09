@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { projectMenu } from '@/lib/projects';
 import { setUi } from '@/lib/ui-store';
@@ -6,7 +7,7 @@ import { DropdownMenu } from '@/ui/menu';
 import { Tabs } from '@/ui/navigation';
 import { Button, IconButton, LabelDot } from '@/ui/primitives';
 
-export type ProjectTab = 'overview' | 'tasks' | 'docs';
+export type ProjectTab = 'overview' | 'tasks' | 'docs' | 'mail';
 
 /**
  * The shared head of every project view: emoji or colour dot, name, actions
@@ -14,6 +15,7 @@ export type ProjectTab = 'overview' | 'tasks' | 'docs';
  */
 export function ProjectHeader({ project, active, counts = {}, actions }: { project: Project; active: ProjectTab; counts?: { tasks?: number; docs?: number }; actions?: ReactNode }) {
     const base = `/projects/${project.id}`;
+    const hasMail = (usePage().props.mailboxes ?? []).length > 0;
 
     return (
         <div className="sx-project-head">
@@ -34,6 +36,7 @@ export function ProjectHeader({ project, active, counts = {}, actions }: { proje
                     { value: 'overview', label: 'Übersicht', href: base },
                     { value: 'tasks', label: 'Aufgaben', count: counts.tasks, href: `${base}/tasks` },
                     { value: 'docs', label: 'Docs', count: counts.docs, href: `${base}/docs` },
+                    ...(hasMail ? [{ value: 'mail', label: 'Mails', href: `${base}/mail` }] : []),
                 ]}
             />
         </div>

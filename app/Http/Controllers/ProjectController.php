@@ -13,10 +13,12 @@ use App\Http\Resources\DocResource;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TaskResource;
 use App\Models\Doc;
+use App\Models\Mail;
 use App\Models\Project;
 use App\Models\Task;
 use App\Support\Actor;
 use App\Support\DocPage;
+use App\Support\MailListPage;
 use App\Support\ProjectPaths;
 use App\Support\TaskFilters;
 use App\Support\TaskListPage;
@@ -48,6 +50,14 @@ class ProjectController extends Controller
         return Inertia::render('tasks/index', [
             ...$this->header($project),
             ...TaskListPage::props($request, 'project', [], $project),
+        ]);
+    }
+
+    public function mail(Request $request, Project $project): Response
+    {
+        return Inertia::render('mail/index', [
+            ...$this->header($project),
+            ...MailListPage::props($request, 'project', ['project' => $project]),
         ]);
     }
 
@@ -119,6 +129,27 @@ class ProjectController extends Controller
      *
      * @return array<string, mixed>
      */
+    /**
+     * The "Mails" card: only for projects that hold mail.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function mailSection(Project $project): array
+    {
+        $counts = Mail::query()->inProject($project)->selectRaw('count(*) as total, sum(case when is_read then 0 else 1 end) as unread')->first();
+        if ((int) $counts->total === 0) {
+            return [];
+        }
+
+        return [[
+            'type' => 'mail',
+            'label' => 'Mails',
+            'total' => (int) $counts->total,
+            'unread' => (int) $counts->unread,
+            'items' => MailListPage::threads($project->user, ['project' => $project], 'inbox', 5)['data'],
+        ]];
+    }
+
     private function overview(Project $project): array
     {
         $tasks = Task::query()->inProject($project);
@@ -160,6 +191,7 @@ class ProjectController extends Controller
                         ->map(fn (Doc $doc) => [...DocResource::make($doc)->resolve(), 'project_path' => ProjectPaths::path($project->user_id, $doc->project_id)])
                         ->all(),
                 ],
+                ...$this->mailSection($project),
             ],
             'subprojects' => $subprojects->all(),
         ];

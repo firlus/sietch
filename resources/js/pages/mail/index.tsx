@@ -2,12 +2,15 @@ import { router, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { MailList } from '@/components/mail/mail-list';
 import { MailReader } from '@/components/mail/mail-reader';
+import { projectCrumbs } from '@/components/project-crumb';
+import { ProjectHeader } from '@/components/project-header';
 import AppLayout from '@/layouts/app-layout';
+import type { Project } from '@/types';
 import { setMailViewFilter, setOpenMail, type MailChanges, type MailFolder, type MailThread, type OpenMail } from '@/lib/mails';
 import { Tabs, ViewHeader } from '@/ui/navigation';
 import { IconButton } from '@/ui/primitives';
 
-type View = 'all' | 'inbox' | 'mailbox';
+type View = 'all' | 'inbox' | 'mailbox' | 'project';
 
 export type MailPageProps = {
     view: View;
@@ -16,6 +19,8 @@ export type MailPageProps = {
     threads: { data: MailThread[]; has_more: boolean };
     openThread: OpenMail | null;
     mailbox?: { id: string; name: string; email: string; last_error: string | null; synced_at: string | null };
+    project?: Project;
+    breadcrumbs?: Array<{ id: string; name: string; emoji: string | null; color: string }>;
 };
 
 const FOLDER_LABELS: Record<MailFolder, string> = { inbox: 'Eingang', archive: 'Archiv', sent: 'Gesendet' };
@@ -27,7 +32,7 @@ const EMPTY: Record<MailFolder, { title: string; description: string }> = {
 };
 
 /** Which conversations leave the list after a change in this view. */
-export function leavesFolder(view: View | 'project', folder: MailFolder) {
+export function leavesFolder(view: View, folder: MailFolder) {
     return (thread: MailThread, changes: MailChanges): boolean => {
         if ('is_archived' in changes && folder !== 'sent' && (folder === 'inbox' ? changes.is_archived : !changes.is_archived)) {
             return true;
@@ -55,7 +60,8 @@ export function loadMore(limit: number): void {
 export default function MailIndex(props: MailPageProps) {
     const page = usePage();
     const { projects = [], tags = [] } = page.props;
-    const title = props.view === 'inbox' ? 'Mail-Eingang' : props.view === 'mailbox' ? (props.mailbox?.name ?? 'Postfach') : 'Alle Mails';
+    const project = props.project;
+    const title = project ? project.name : props.view === 'inbox' ? 'Mail-Eingang' : props.view === 'mailbox' ? (props.mailbox?.name ?? 'Postfach') : 'Alle Mails';
 
     useEffect(() => setMailViewFilter(leavesFolder(props.view, props.folder)), [props.view, props.folder]);
 
@@ -64,14 +70,16 @@ export default function MailIndex(props: MailPageProps) {
     return (
         <AppLayout title={title} detail={detail}>
             <ViewHeader
-                crumbs={['Mail', title]}
-                icon={props.view === 'inbox' ? 'inbox' : 'mail'}
+                crumbs={project ? [...projectCrumbs(props.breadcrumbs ?? [], project), 'Mails'] : ['Mail', title]}
+                icon={project ? undefined : props.view === 'inbox' ? 'inbox' : 'mail'}
                 count={props.threads.data.length}
                 actions={props.mailbox && <IconButton icon="refresh-cw" label={props.mailbox.last_error ? `Fehler: ${props.mailbox.last_error}` : 'Jetzt abrufen'} size="sm" onClick={() => router.post(`/mailboxes/${props.mailbox!.id}/sync`, {}, { preserveScroll: true, preserveState: true })} />}
             >
                 <Tabs value={props.folder} tabs={(['inbox', 'archive', 'sent'] as MailFolder[]).map((folder) => ({ value: folder, label: FOLDER_LABELS[folder], href: folderHref(page.url, folder) }))} />
             </ViewHeader>
+            {project && <ProjectHeader project={project} active="mail" />}
             <MailList
+                hideProjectId={project?.id}
                 threads={props.threads.data}
                 hasMore={props.threads.has_more}
                 projects={projects}
