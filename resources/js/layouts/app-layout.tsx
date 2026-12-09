@@ -36,6 +36,7 @@ const GLOBAL_SHORTCUTS: Shortcut[] = [
     { id: 'go-today', keys: 'g t', label: 'Heute', group: 'Navigation', run: go('/tasks/today') },
     { id: 'go-upcoming', keys: 'g u', label: 'Demnächst', group: 'Navigation', run: go('/tasks/upcoming') },
     { id: 'go-all', keys: 'g a', label: 'Alle Aufgaben', group: 'Navigation', run: go('/tasks/all') },
+    { id: 'go-mail', keys: 'g m', label: 'Mail', group: 'Navigation', run: go('/mail') },
     { id: 'go-docs', keys: 'g n', label: 'Docs', group: 'Navigation', run: go('/docs') },
     { id: 'go-trash', keys: 'g x', label: 'Papierkorb', group: 'Navigation', run: go('/trash') },
     { id: 'go-projects', keys: 'g j', label: 'Projekte (Suche)', group: 'Navigation', run: () => setUi({ palette: { open: true, query: 'j: ' } }) },

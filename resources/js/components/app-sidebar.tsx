@@ -131,6 +131,7 @@ function useSyncState(): SyncState {
 
 export function AppSidebar() {
     const { url, props } = usePage();
+    const mailboxes = props.mailboxes ?? [];
     const projects = props.projects ?? [];
     const user = props.auth.user;
     const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')));
@@ -207,6 +208,25 @@ export function AppSidebar() {
                     <SidebarItem href="/tasks/upcoming" icon="calendar-days" label="Demnächst" active={isActive(url, '/tasks/upcoming')} shortcut="G U" prefetch />
                     <SidebarItem href="/tasks/all" icon="list-todo" label="Alle Aufgaben" active={isActive(url, '/tasks/all')} shortcut="G A" prefetch />
                     <SidebarItem href="/tags" icon="tag" label="Labels" active={isActive(url, '/tags')} prefetch />
+                </div>
+                <div className="sx-side-section">
+                    <div className="sx-side-section-label">
+                        <span>Mail</span>
+                    </div>
+                    {mailboxes.length === 0 ? (
+                        <SidebarItem href="/settings/mailboxes" icon="plus" label="Postfach verbinden" active={false} />
+                    ) : (
+                        <>
+                            <SidebarItem href="/mail/inbox" icon="inbox" label="Eingang" active={isActive(url, '/mail/inbox')} prefetch />
+                            <SidebarItem href="/mail" icon="mail" label="Alle Mails" count={mailboxes.reduce((sum, mailbox) => sum + mailbox.unread_count, 0) || undefined} active={isActive(url, '/mail', true)} shortcut="G M" prefetch />
+                            {mailboxes.length > 1 &&
+                                [...mailboxes]
+                                    .sort((a, b) => a.position - b.position)
+                                    .map((mailbox) => (
+                                        <SidebarItem key={mailbox.id} href={`/mail/mailboxes/${mailbox.id}`} icon="mail" label={mailbox.name} count={mailbox.unread_count || undefined} active={isActive(url, `/mail/mailboxes/${mailbox.id}`)} depth={1} prefetch />
+                                    ))}
+                        </>
+                    )}
                 </div>
                 <div className="sx-side-section">
                     <div className="sx-side-section-label">

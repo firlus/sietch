@@ -28,23 +28,24 @@ type Item = {
     run: (inSidePanel: boolean) => void;
 };
 
-type Scope = 'all' | 'action' | 'task' | 'doc' | 'project';
+type Scope = 'all' | 'action' | 'task' | 'doc' | 'mail' | 'project';
 
 const SCOPES: Array<{ id: Scope; label: string; prefix?: string }> = [
     { id: 'all', label: 'Alles' },
     { id: 'task', label: 'Aufgaben', prefix: 't' },
     { id: 'doc', label: 'Docs', prefix: 'd' },
+    { id: 'mail', label: 'Mails', prefix: 'm' },
     { id: 'project', label: 'Projekte', prefix: 'j' },
     { id: 'action', label: 'Befehle', prefix: '>' },
 ];
 
-const GROUP_LABELS: Record<string, string> = { recent: 'Zuletzt geöffnet', action: 'Befehle', task: 'Aufgaben', doc: 'Docs', project: 'Projekte', more: 'Weitere Treffer', link: 'Verknüpfen mit …' };
+const GROUP_LABELS: Record<string, string> = { recent: 'Zuletzt geöffnet', action: 'Befehle', task: 'Aufgaben', doc: 'Docs', mail: 'Mails', project: 'Projekte', more: 'Weitere Treffer', link: 'Verknüpfen mit …' };
 
 /** "task:ULID" item IDs → entity reference, for linking. */
 function entityOf(itemId: string): { type: string; id: string } | null {
     const [type, id] = itemId.split(':');
 
-    return ['task', 'doc', 'project'].includes(type) && id ? { type, id } : null;
+    return ['task', 'doc', 'mail', 'project'].includes(type) && id ? { type, id } : null;
 }
 
 function highlight(text: string, query: string): ReactNode {
@@ -69,7 +70,7 @@ export function CommandPalette() {
     const open = useUi((state) => state.palette.open);
     const initialQuery = useUi((state) => state.palette.query);
     const linkFrom = useUi((state) => state.palette.linkFrom);
-    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null; openDoc?: { doc: { id: string } } | null; project?: Project; recent?: Doc[]; tree?: { docs: Doc[] } }>();
+    const { props } = usePage<{ tasks?: Task[]; openTask?: OpenTask | null; openDoc?: { doc: { id: string } } | null; openThread?: { mail: { id: string } } | null; mailboxes?: Array<{ id: string; name: string }>; project?: Project; recent?: Doc[]; tree?: { docs: Doc[] } }>();
     const [selected, setSelected] = useState('');
     const [entities, setEntities] = useState<EntityRef[]>([]);
     const projects = props.projects ?? [];
@@ -93,9 +94,9 @@ export function CommandPalette() {
         activeScope = 'action';
         query = input.slice(1).trimStart();
     } else {
-        const match = /^([tjd]):\s*(.*)$/i.exec(input);
+        const match = /^([tjdm]):\s*(.*)$/i.exec(input);
         if (match) {
-            activeScope = ({ t: 'task', j: 'project', d: 'doc' } as const)[match[1].toLowerCase() as 't' | 'j' | 'd'];
+            activeScope = ({ t: 'task', j: 'project', d: 'doc', m: 'mail' } as const)[match[1].toLowerCase() as 't' | 'j' | 'd' | 'm'];
             query = match[2];
         }
     }
@@ -111,7 +112,7 @@ export function CommandPalette() {
         const controller = new AbortController();
         abort.current = controller;
         const timer = window.setTimeout(() => {
-            const types = activeScope === 'all' ? 'task,doc' : activeScope;
+            const types = activeScope === 'all' ? 'task,doc,mail' : activeScope;
             fetch(`/entities/search?q=${encodeURIComponent(query.trim())}&types=${types}`, { headers: { Accept: 'application/json' }, signal: controller.signal })
                 .then((response) => (response.ok ? response.json() : { results: [] }))
                 .then((data: { results: EntityRef[] }) => setRemote(data.results))
@@ -143,7 +144,7 @@ export function CommandPalette() {
     }, [open, linkFrom, input]);
 
     const close = () => setUi({ palette: { open: false } });
-    const currentEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.openDoc ? { type: 'doc', id: props.openDoc.doc.id } : null;
+    const currentEntity = props.openTask ? { type: 'task', id: props.openTask.task.id } : props.openDoc ? { type: 'doc', id: props.openDoc.doc.id } : props.openThread ? { type: 'mail', id: props.openThread.mail.id } : null;
     const createContext = useNewEntityContext();
     const go = (href: string) => () => router.visit(href);
 
@@ -172,13 +173,16 @@ export function CommandPalette() {
             command('upcoming', 'Demnächst', 'calendar-days', go('/tasks/upcoming'), 'G U', 'woche'),
             command('all', 'Alle Aufgaben', 'list-todo', go('/tasks/all'), 'G A'),
             command('docs', 'Zu Docs', 'notebook', go('/docs'), 'G N', 'dokumente notizen'),
+            command('mail', 'Zu Mail', 'mail', go('/mail'), 'G M', 'mails postfach e-mail'),
+            command('mail-inbox', 'Mail-Eingang', 'inbox', go('/mail/inbox'), undefined, 'mails ohne projekt'),
+            ...(props.mailboxes ?? []).map((mailbox) => command(`mailbox-${mailbox.id}`, `Zu ${mailbox.name}`, 'mail', go(`/mail/mailboxes/${mailbox.id}`), undefined, 'postfach mail')),
             command('tags', 'Labels verwalten', 'tag', go('/tags'), undefined, 'tags'),
             command('settings', 'Einstellungen', 'settings', go('/settings/profile'), 'mod+,', 'profil passwort'),
             command('mcp', 'MCP und Agenten einrichten', 'bot', go('/settings/integrations'), undefined, 'claude code desktop agent ki'),
             command('theme', 'Hell / Dunkel wechseln', 'sun', () => toggleTheme(), 'mod+shift+l', 'theme dunkel hell farbe'),
             command('shortcuts', 'Alle Tastenkürzel', 'command', () => setUi({ shortcuts: true }), '?', 'hilfe tasten'),
         ];
-    }, [createContext.projectId, createContext.inDocs]);
+    }, [createContext.projectId, createContext.inDocs, props.mailboxes]);
 
     const projectItems: Item[] = useMemo(
         () =>
@@ -227,6 +231,7 @@ export function CommandPalette() {
     const localDocs = [...knownDocs.values()].map(docItem).filter(match);
     const localIds = new Set([...localTasks, ...localDocs].map((item) => item.id));
     const remoteDocs = remote.filter((entity) => entity.type === 'doc').map(entityItem).filter((item) => !localIds.has(item.id));
+    const remoteMails = remote.filter((entity) => entity.type === 'mail').map(entityItem);
     const moreTasks = remote.filter((entity) => entity.type === 'task').map(entityItem).filter((item) => !localIds.has(item.id));
 
     const limit = activeScope === 'all' ? 5 : 30;
@@ -242,6 +247,9 @@ export function CommandPalette() {
     }
     if (activeScope === 'all' || activeScope === 'doc') {
         groups.push(['doc', [...localDocs, ...remoteDocs].slice(0, limit)]);
+    }
+    if (activeScope === 'all' || activeScope === 'mail') {
+        groups.push(['mail', remoteMails.slice(0, limit)]);
     }
     if (activeScope === 'all' || activeScope === 'project') {
         groups.push(['project', projectItems.filter(match).slice(0, limit)]);
