@@ -250,3 +250,44 @@
 @media (max-width: 900px) {
     .sx-project-grid, .sx-dash-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Markdown editor (CodeMirror 6 live preview) */
+.sx-editor { color: var(--text-primary); }
+.sx-editor .cm-editor { background: transparent; font-family: var(--font-sans); font-size: 13px; line-height: 20px; }
+.sx-editor .cm-editor.cm-focused { outline: none; }
+.sx-editor .cm-scroller { font-family: inherit; line-height: inherit; overflow-x: hidden; }
+.sx-editor .cm-content { padding: 0; caret-color: var(--accent); }
+.sx-editor .cm-line { padding: 0; }
+.sx-editor .cm-cursor { border-left-color: var(--accent); }
+.sx-editor .cm-selectionBackground, .sx-editor .cm-focused .cm-selectionBackground, .sx-editor .cm-content ::selection { background: var(--selection) !important; }
+.sx-editor .cm-placeholder { color: var(--text-tertiary); }
+.sx-editor--full .cm-editor { font-size: 15px; line-height: 24px; }
+.sx-editor--full .cm-content { max-width: 72ch; }
+.sx-editor--compact { background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: var(--space-6) var(--space-8); }
+.sx-editor--compact:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sx-editor--compact .cm-content { min-height: 40px; }
+.sx-editor--inline .cm-content { min-height: 20px; }
+.sx-editor .cm-h1 { font-size: 1.45em; line-height: 1.4; font-weight: 600; padding-top: var(--space-8); }
+.sx-editor .cm-h2 { font-size: 1.2em; line-height: 1.4; font-weight: 600; padding-top: var(--space-6); }
+.sx-editor .cm-h3 { font-weight: 600; padding-top: var(--space-4); }
+.sx-editor .cm-strong { font-weight: 600; }
+.sx-editor .cm-em { font-style: italic; }
+.sx-editor .cm-strike { text-decoration: line-through; color: var(--text-secondary); }
+.sx-editor .cm-code { font-family: var(--font-mono); font-size: .9em; background: var(--bg-inset); border-radius: var(--radius-xs); padding: 1px 2px; }
+.sx-editor .cm-codeblock { font-family: var(--font-mono); font-size: .9em; background: var(--bg-inset); padding: 0 var(--space-8); }
+.sx-editor .cm-link { color: var(--accent-text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 2px; }
+.sx-editor .cm-quote { border-left: 2px solid var(--border-strong); padding-left: var(--space-12); color: var(--text-secondary); }
+.sx-editor .cm-hr { display: inline-block; width: 100%; height: 1px; vertical-align: middle; background: var(--border-strong); }
+.sx-editor .cm-task-checkbox { accent-color: var(--accent); margin: 0 var(--space-4) 0 0; vertical-align: -2px; cursor: pointer; }
+.sx-editor .cm-mention-raw { color: var(--text-secondary); font-family: var(--font-mono); font-size: .9em; }
+.sx-editor .cm-tooltip-autocomplete { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+
+/* ---------- Mention chip */
+.sx-mention { display: inline-flex; align-items: center; gap: var(--space-4); max-width: 100%; padding: 0 var(--space-4); border-radius: var(--radius-xs); background: var(--bg-active); color: var(--text-primary); line-height: inherit; vertical-align: baseline; cursor: pointer; white-space: nowrap; }
+.sx-mention:hover { background: var(--bg-hover); text-decoration: underline; text-decoration-color: var(--border-strong); }
+.sx-mention .sx-icon { color: var(--text-secondary); flex: none; }
+.sx-mention-title { overflow: hidden; text-overflow: ellipsis; }
+.sx-mention.is-closed .sx-mention-title { color: var(--text-secondary); }
+.sx-mention.is-trashed { cursor: default; color: var(--text-tertiary); }
+.sx-mention.is-trashed .sx-mention-title { text-decoration: line-through; }
+.sx-markdown--full { font-size: 15px; line-height: 24px; max-width: 72ch; }
