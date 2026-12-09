@@ -2,6 +2,8 @@
 
 namespace App\Actions\Projects;
 
+use App\Models\Doc;
+use App\Models\DocFolder;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Models\Task;
@@ -30,6 +32,8 @@ class DeleteProject
             if ($mode === self::MODE_CASCADE) {
                 $subtree = $project->subtreeIds();
                 Task::query()->whereIn('project_id', $subtree)->delete();
+                Doc::query()->whereIn('project_id', $subtree)->delete();
+                DocFolder::query()->whereIn('project_id', $subtree)->delete();
                 Tag::query()->whereIn('project_id', $subtree)->delete();
                 Project::query()->whereIn('id', $subtree)->delete();
 
@@ -42,6 +46,8 @@ class DeleteProject
             }
 
             Task::query()->where('project_id', $project->id)->update(['project_id' => $project->parent_id]);
+            Doc::withTrashed()->where('project_id', $project->id)->update(['project_id' => $project->parent_id]);
+            DocFolder::withTrashed()->where('project_id', $project->id)->update(['project_id' => $project->parent_id]);
             Tag::query()->where('project_id', $project->id)->update(['project_id' => $project->parent_id]);
 
             $project->delete();

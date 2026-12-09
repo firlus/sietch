@@ -177,4 +177,20 @@ class DocActionsTest extends TestCase
 
         Event::assertDispatched(EntityChanged::class, fn (EntityChanged $event) => $event->type === 'doc' && $event->action === 'created' && in_array($project->id, $event->projectIds, true));
     }
+
+    public function test_deleting_a_project_lifts_or_trashes_its_docs(): void
+    {
+        $parent = Project::factory()->create(['user_id' => $this->user->id]);
+        $lifted = Project::factory()->childOf($parent)->create();
+        $cascaded = Project::factory()->childOf($parent)->create();
+        $liftedDoc = Doc::factory()->inFolder(DocFolder::factory()->inProject($lifted)->create())->create();
+        $cascadedDoc = Doc::factory()->inProject($cascaded)->create();
+
+        $this->actingAs($this->user)->delete("/projects/{$lifted->id}")->assertRedirect();
+        $this->actingAs($this->user)->delete("/projects/{$cascaded->id}", ['mode' => 'cascade'])->assertRedirect();
+
+        $this->assertSame($parent->id, $liftedDoc->refresh()->project_id);
+        $this->assertSame($parent->id, $liftedDoc->folder->project_id);
+        $this->assertSoftDeleted($cascadedDoc);
+    }
 }
