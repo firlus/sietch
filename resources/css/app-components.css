@@ -369,3 +369,7 @@
 .sx-editor .cm-table-widget table { border-collapse: collapse; font-size: .95em; }
 .sx-editor .cm-table-widget th, .sx-editor .cm-table-widget td { border: 1px solid var(--border-strong); padding: var(--space-4) var(--space-8); }
 .sx-editor .cm-table-widget th { background: var(--bg-inset); font-weight: 600; }
+
+/* Settings forms */
+.sx-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); align-items: start; }
+.sx-form-grid-tight { gap: var(--space-8); grid-template-columns: 80px 1fr; }

@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import AppLayout from './app-layout';
 import { Tabs, ViewHeader } from '@/ui/navigation';
 
-export default function SettingsLayout({ title, active, children }: { title: string; active: 'profile' | 'integrations' | 'instance'; children: ReactNode }) {
+export default function SettingsLayout({ title, active, children }: { title: string; active: 'profile' | 'mailboxes' | 'integrations' | 'instance'; children: ReactNode }) {
     const { auth } = usePage().props;
     const tabs = [
         { value: 'profile', label: 'Profil', href: '/settings/profile' },
+        { value: 'mailboxes', label: 'Postfächer', href: '/settings/mailboxes' },
         { value: 'integrations', label: 'MCP und Agenten', href: '/settings/integrations' },
         ...(auth.user?.is_super_admin ? [{ value: 'instance', label: 'Instanz', href: '/settings/instance' }] : []),
     ];

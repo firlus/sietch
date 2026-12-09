@@ -7,6 +7,7 @@ use App\Http\Resources\TaskResource;
 use App\Models\Contracts\Linkable;
 use App\Models\Doc;
 use App\Models\DocFolder;
+use App\Models\Mailbox;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Models\Task;
@@ -73,6 +74,43 @@ abstract class SietchTool extends Tool
         }
 
         return $project;
+    }
+
+    /**
+     * Resolve a mailbox by ID, exact display name or address (case-insensitive).
+     */
+    protected function findMailbox(User $user, mixed $reference): Mailbox
+    {
+        $reference = (string) $reference;
+        $mailbox = Mailbox::query()->ownedBy($user)->whereKey($reference)->first()
+            ?? Mailbox::query()->ownedBy($user)->where(fn ($query) => $query->whereRaw('lower(name) = ?', [mb_strtolower($reference)])->orWhereRaw('lower(email) = ?', [mb_strtolower($reference)]))->first();
+
+        if ($mailbox === null) {
+            throw ValidationException::withMessages(['mailbox' => "Kein Postfach „{$reference}“ gefunden. Rufe mailboxes_list auf, um IDs zu sehen."]);
+        }
+
+        return $mailbox;
+    }
+
+    /**
+     * A mailbox for agents: settings and sync state, never passwords.
+     *
+     * @return array<string, mixed>
+     */
+    protected function presentMailbox(Mailbox $mailbox): array
+    {
+        return [
+            'id' => $mailbox->id,
+            'name' => $mailbox->name,
+            'email' => $mailbox->email,
+            'from_name' => $mailbox->from_name,
+            'imap' => ['host' => $mailbox->imap_host, 'port' => $mailbox->imap_port, 'encryption' => $mailbox->imap_encryption, 'username' => $mailbox->imap_username],
+            'smtp' => ['host' => $mailbox->smtp_host, 'port' => $mailbox->smtp_port, 'encryption' => $mailbox->smtp_encryption, 'username' => $mailbox->smtp_username ?: $mailbox->imap_username],
+            'default_project_id' => $mailbox->project_id,
+            'sync_enabled' => $mailbox->sync_enabled,
+            'last_synced_at' => $mailbox->last_synced_at?->toIso8601String(),
+            'last_error' => $mailbox->last_error,
+        ];
     }
 
     protected function findTag(User $user, mixed $reference): Tag

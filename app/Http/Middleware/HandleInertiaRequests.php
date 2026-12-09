@@ -7,6 +7,7 @@ use App\Events\EntityChanged;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TagResource;
 use App\Models\InstanceSetting;
+use App\Models\Mailbox;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Support\InboxSections;
@@ -54,6 +55,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'projects' => $request->user() ? $this->projects($request) : [],
             'tags' => $request->user() ? $this->tags($request) : [],
+            'mailboxes' => $request->user() ? $this->mailboxes($request) : [],
             'inboxCount' => $request->user() ? $this->inboxCount($request) : 0,
             'instance' => fn () => [
                 'registrationOpen' => ! InstanceSetting::needsSetup() && InstanceSetting::current()->registration_open,
@@ -83,6 +85,23 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
 
         return Inertia::live(fn () => array_sum(InboxSections::counts($user)), on: EntityChanged::NAME, channel: new PrivateChannel('users.'.$user->id), throttle: 500);
+    }
+
+    /**
+     * The user's mailboxes for the sidebar and pickers (never with passwords).
+     */
+    private function mailboxes(Request $request): LiveProp
+    {
+        $user = $request->user();
+
+        return Inertia::live(
+            fn () => Mailbox::query()->ownedBy($user)->orderBy('position')->get()
+                ->map(fn (Mailbox $mailbox) => ['id' => $mailbox->id, 'name' => $mailbox->name, 'email' => $mailbox->email, 'project_id' => $mailbox->project_id, 'position' => $mailbox->position, 'unread_count' => 0])
+                ->all(),
+            on: EntityChanged::NAME,
+            channel: new PrivateChannel('users.'.$user->id),
+            throttle: 500,
+        );
     }
 
     private function tags(Request $request): LiveProp

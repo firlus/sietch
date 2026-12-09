@@ -145,7 +145,36 @@ export type SharedProps = {
     /** Only present inside the authenticated workspace. */
     projects?: Project[];
     tags?: Tag[];
+    mailboxes?: MailboxSummary[];
     inboxCount?: number;
+};
+
+/** A mailbox as the sidebar and pickers see it. */
+export type MailboxSummary = {
+    id: string;
+    name: string;
+    email: string;
+    project_id: string | null;
+    position: number;
+    unread_count: number;
+};
+
+export type MailEncryption = 'ssl' | 'starttls' | 'none';
+
+/** A mailbox on the settings page (never with passwords). */
+export type MailboxSettings = MailboxSummary & {
+    from_name: string | null;
+    imap_host: string;
+    imap_port: number;
+    imap_encryption: MailEncryption;
+    imap_username: string;
+    smtp_host: string;
+    smtp_port: number;
+    smtp_encryption: MailEncryption;
+    smtp_username: string | null;
+    sync_enabled: boolean;
+    last_synced_at: string | null;
+    last_error: string | null;
 };
 
 declare module '@inertiajs/core' {

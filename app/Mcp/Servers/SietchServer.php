@@ -17,6 +17,10 @@ use App\Mcp\Tools\Folders\UpdateFolderTool;
 use App\Mcp\Tools\Links\CreateLinkTool;
 use App\Mcp\Tools\Links\DeleteLinkTool;
 use App\Mcp\Tools\Links\ListLinks;
+use App\Mcp\Tools\Mailboxes\CreateMailboxTool;
+use App\Mcp\Tools\Mailboxes\DeleteMailboxTool;
+use App\Mcp\Tools\Mailboxes\ListMailboxes;
+use App\Mcp\Tools\Mailboxes\UpdateMailboxTool;
 use App\Mcp\Tools\Projects\CreateProjectTool;
 use App\Mcp\Tools\Projects\DeleteProjectTool;
 use App\Mcp\Tools\Projects\ListProjects;
@@ -55,6 +59,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Recurring tasks move to their next date when completed.
     - Docs are markdown documents with a title, labels and comments. Like tasks they sit in at most one project (otherwise the inbox). Folders nest without limit; a doc in a folder always has the folder's project. Use folders_list to see a project's tree and docs_update with append to add to a long doc.
     - Deleting tasks, docs or folders moves them to the trash for 30 days.
+    - Mailboxes are connected IMAP/SMTP accounts with a display name and an optional default project (mailboxes_list, mailboxes_create, mailboxes_update, mailboxes_delete). Passwords are write-only.
 
     Mentions and links:
     - In task descriptions, comments and doc bodies, mention entities as [[task:ULID]], [[doc:ULID]] or [[project:ULID]] (optionally [[doc:ULID|label]]). Shorthands [[task:Exact title]], [[doc:Exact title]] and [[project:Name]] are resolved on save.
@@ -100,6 +105,10 @@ class SietchServer extends Server
         ListLinks::class,
         CreateLinkTool::class,
         DeleteLinkTool::class,
+        ListMailboxes::class,
+        CreateMailboxTool::class,
+        UpdateMailboxTool::class,
+        DeleteMailboxTool::class,
     ];
 
     protected array $resources = [];
