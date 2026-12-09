@@ -2,19 +2,20 @@
 
 <h1 align="center">Sietch</h1>
 
-<p align="center">Dein selbst gehosteter Ort für alles: Aufgaben, Docs, Projekte und bald Mail, Kalender, Kontakte und Dateien.</p>
+<p align="center">Dein selbst gehosteter Ort für alles: Aufgaben, Docs, Mail, Projekte und bald Kalender, Kontakte und Dateien.</p>
 
 <p align="center"><a href="https://github.com/firlus/sietch/actions/workflows/ci.yml"><img src="https://github.com/firlus/sietch/actions/workflows/ci.yml/badge.svg" alt="ci"></a></p>
 
 - **Projekte als Rückgrat.** Projekte lassen sich beliebig tief verschachteln. Was in einem Unterprojekt liegt, zählt automatisch auch zu allen übergeordneten Projekten. Emoji und Farbe pro Projekt.
-- **Ein Eingang für alles.** Was noch keinem Projekt gehört, landet im Eingang (`G I`): Aufgaben, Docs und Ordner zusammen, mit `M` schnell in ein Projekt verschoben. Aufgaben und Docs haben zusätzlich ihren eigenen Eingang.
-- **Aufgaben wie in Linear oder Todoist.** Status, Priorität, Fälligkeit mit Uhrzeit, Dauer, Wiederholung, Unteraufgaben, Labels, Markdown-Beschreibung, Kommentare und ein vollständiger Verlauf. Als Liste oder Board, global (Eingang, Heute, Demnächst, Alle) oder pro Projekt.
+- **Ein Eingang für alles.** Was noch keinem Projekt gehört, landet im Eingang (`G I`): Aufgaben, Docs, Ordner und Mails zusammen, mit `M` schnell in ein Projekt verschoben. Aufgaben und Docs haben zusätzlich ihren eigenen Eingang.
+- **Aufgaben wie in Linear oder Todoist.** Status, Priorität, Fälligkeit mit Uhrzeit, Dauer, Wiederholung, Unteraufgaben, Labels, Markdown-Beschreibung, Kommentare und ein vollständiger Verlauf. Als Liste oder Board, global (Eingang, Heute, Demnächst, Alle) oder pro Projekt; die Standardansicht stellst du im Profil ein und überschreibst sie je Projekt.
 - **Docs wie in Obsidian.** Markdown-Dokumente mit Live-Vorschau: Formatierung erscheint beim Schreiben, die Syntax nur auf der Zeile mit dem Cursor. Ordner beliebig tief, Labels, Kommentare, Drag and Drop. Die Docs-Seite zeigt alle Projekte mit Unterprojekten, Ordnern und Docs als einen Baum, das gewählte Doc steht bearbeitbar daneben; im Projekt erscheinen die Docs der Unterprojekte als Projektordner.
-- **Alles hängt zusammen.** `[[` oder `@` in Beschreibungen, Kommentaren und Docs erwähnt Aufgaben, Docs und Projekte. Jede Erwähnung verknüpft beide Seiten; „Verknüpft“ zeigt sie, `L` verknüpft ohne Text.
-- **Papierkorb.** Gelöschte Aufgaben, Docs und Ordner liegen 30 Tage im Papierkorb (`G X`) und lassen sich wiederherstellen.
+- **Mail wie in Superhuman.** Beliebig viele IMAP/SMTP-Postfächer, synchronisiert jede Minute. Konversationen statt Einzelmails, Lesebereich daneben, alles per Tastatur: `J`/`K`, `E` archiviert, `U` gelesen, `R` antwortet, `M` verschiebt ins Projekt, `T` macht eine verknüpfte Aufgabe daraus. Projektregeln je Postfach (Absender oder Empfänger, `*@firma.de`) sortieren eingehende Mails, der Rest landet im Eingang. HTML-Mails laufen abgeschottet ohne Skripte, externe Bilder erst auf Klick. Senden lässt sich 10 Sekunden lang rückgängig machen.
+- **Alles hängt zusammen.** `[[` oder `@` in Beschreibungen, Kommentaren und Docs erwähnt Aufgaben, Docs, Mails und Projekte. Jede Erwähnung verknüpft beide Seiten; „Verknüpft“ zeigt sie, `L` verknüpft ohne Text.
+- **Papierkorb.** Gelöschte Aufgaben, Docs, Ordner und Mails liegen 30 Tage im Papierkorb (`G X`) und lassen sich wiederherstellen.
 - **Tastatur zuerst.** `⌘K` findet alles, Einzeltasten-Kürzel für jede häufige Aktion, Rechtsklick-Menüs überall, Rückgängig mit `⌘Z`.
 - **Live.** Änderungen erscheinen sofort in allen offenen Ansichten, auch wenn ein Agent sie macht.
-- **Gebaut für Agenten.** Ein MCP-Server mit Anmeldung im Browser: Claude Code, Claude Desktop und andere Clients können Projekte, Labels, Aufgaben, Docs und Verknüpfungen lesen und ändern. Jede Änderung ist im Verlauf dem Agenten zugeordnet.
+- **Gebaut für Agenten.** Ein MCP-Server mit Anmeldung im Browser: Claude Code, Claude Desktop und andere Clients können Projekte, Labels, Aufgaben, Docs, Mails, Postfächer und Verknüpfungen lesen und ändern und Mails senden. Jede Änderung ist im Verlauf dem Agenten zugeordnet.
 - **Deins.** Läuft auf deinem Server, lädt nichts von Dritten. Wer sich registrieren darf, entscheidest du.
 
 ## Installation
@@ -83,7 +84,11 @@ claude mcp add --transport http --scope user sietch https://sietch.example.org/m
 
 Dann in Claude Code `/mcp` aufrufen, „sietch“ wählen und im Browser „Erlauben“ klicken. Verbundene Clients lassen sich dort jederzeit trennen.
 
-Danach reicht ein Satz, zum Beispiel: „Lege im Projekt Steuer 2026 ein Doc ‚Belege‘ mit einer Checkliste an und verknüpfe es mit der Aufgabe ‚Belege sammeln‘.“ Agenten schreiben Erwähnungen als `[[task:Titel]]`, `[[doc:Titel]]` oder `[[project:Name]]`; Sietch macht daraus Verknüpfungen. Aufgaben haben keine Nummern, sie werden über ihre ID oder ihren exakten Titel gefunden.
+Danach reicht ein Satz, zum Beispiel: „Lege im Projekt Steuer 2026 ein Doc ‚Belege‘ mit einer Checkliste an und verknüpfe es mit der Aufgabe ‚Belege sammeln‘.“ Oder mit Mail: „Mach aus der Mail von der Kanzlei eine Aufgabe im Projekt Steuer 2026 und antworte, dass ich mich bis Freitag melde.“ Agenten schreiben Erwähnungen als `[[task:Titel]]`, `[[doc:Titel]]` oder `[[project:Name]]`; Sietch macht daraus Verknüpfungen. Aufgaben haben keine Nummern, sie werden über ihre ID oder ihren exakten Titel gefunden.
+
+### Mail
+
+Postfächer verbindest du unter *Einstellungen › Postfächer* mit IMAP- und SMTP-Zugangsdaten. Abgerufen wird jede Minute über den Scheduler, gesendet über den Queue-Worker; beide laufen im Compose-Stack mit (`scheduler`, `queue`). Die Passwörter liegen mit `APP_KEY` verschlüsselt in der Datenbank: Sichere `.env` mit dem `APP_KEY`, sonst lassen sie sich nach einer Wiederherstellung nicht mehr entschlüsseln. Anhänge liegen in `storage/` (bis 25 MB je Datei).
 
 ### Updates
 
@@ -194,5 +199,6 @@ Laravel 13, Inertia 3 mit React 19 und TypeScript, Tailwind 4, Laravel Reverb, L
 | MCP-Server und Tools | `app/Mcp` |
 | Entitäten, Erwähnungen und Verknüpfungen | `app/Support/Entities.php`, `app/Support/Mentions.php`, `app/Actions/Links` |
 | Markdown-Editor (CodeMirror 6, Live-Vorschau) | `resources/js/ui/markdown-editor` |
+| Mail (IMAP über ImapEngine, SMTP über Symfony Mailer, Sync, Regeln) | `app/Mail/Client`, `app/Actions/Mail`, `app/Support/MailListPage.php` |
 | Live-Updates | `app/Events/EntityChanged.php`, `routes/channels.php` |
 | Oberfläche und Komponenten des Designsystems | `resources/js/pages`, `resources/js/ui` |
