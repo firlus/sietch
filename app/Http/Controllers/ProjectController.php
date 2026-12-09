@@ -14,6 +14,7 @@ use App\Http\Resources\TaskResource;
 use App\Models\Project;
 use App\Models\Task;
 use App\Support\Actor;
+use App\Support\DocPage;
 use App\Support\TaskFilters;
 use App\Support\TaskListPage;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -43,6 +44,14 @@ class ProjectController extends Controller
         return Inertia::render('tasks/index', [
             ...$this->header($project),
             ...TaskListPage::props($request, 'project', [], $project),
+        ]);
+    }
+
+    public function docs(Request $request, Project $project): Response
+    {
+        return Inertia::render('projects/docs', [
+            ...$this->header($project),
+            ...DocPage::project($request->user(), $project, $request->query('doc')),
         ]);
     }
 

@@ -43,6 +43,21 @@ final class DocPage
     }
 
     /**
+     * The docs tab of a project: its tree and the doc opened next to it.
+     *
+     * @return array<string, mixed>
+     */
+    public static function project(User $user, Project $project, mixed $openDocId): array
+    {
+        $openDocId = is_string($openDocId) && $openDocId !== '' ? $openDocId : null;
+
+        return [
+            'tree' => Inertia::live(fn () => self::tree($user, $project->id), on: EntityChanged::NAME, channel: new PrivateChannel('projects.'.$project->id), throttle: 250),
+            'openDoc' => Inertia::live(fn () => $openDocId ? self::doc($user, $openDocId) : null, on: EntityChanged::NAME, channel: new PrivateChannel('users.'.$user->id), throttle: 500),
+        ];
+    }
+
+    /**
      * Folders and docs of one project root (or the inbox), flat, for a tree.
      *
      * @return array{folders: array<int, mixed>, docs: array<int, mixed>}

@@ -76,7 +76,7 @@ export default function ProjectShow(props: TaskPageProps & { project: Project; o
                         </Button>
                         <DropdownMenu align="end" items={projectMenu(project)} trigger={<IconButton icon="ellipsis" label="Projektaktionen" size="sm" />} />
                     </div>
-                    <Tabs value="overview" tabs={[{ value: 'overview', label: 'Übersicht', href: `/projects/${project.id}` }, { value: 'tasks', label: 'Aufgaben', count: tasks?.open, href: `/projects/${project.id}/tasks` }]} />
+                    <Tabs value="overview" tabs={[{ value: 'overview', label: 'Übersicht', href: `/projects/${project.id}` }, { value: 'tasks', label: 'Aufgaben', count: tasks?.open, href: `/projects/${project.id}/tasks` }, { value: 'docs', label: 'Docs', href: `/projects/${project.id}/docs` }]} />
                 </div>
 
                 <div className="sx-project-grid">

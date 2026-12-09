@@ -62,6 +62,7 @@ Route::middleware('auth')->group(function () {
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     Route::get('projects/{project}/tasks', [ProjectController::class, 'tasks'])->name('projects.tasks');
+    Route::get('projects/{project}/docs', [ProjectController::class, 'docs'])->name('projects.docs');
     Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
     Route::patch('projects/{project}/move', [ProjectController::class, 'move'])->name('projects.move');
     Route::patch('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
