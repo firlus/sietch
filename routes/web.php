@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\DocController;
+use App\Http\Controllers\DocFolderController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\SearchController;
@@ -38,6 +40,16 @@ Route::middleware('auth')->group(function () {
     Route::post('tasks/{trashedTask}/restore', [TaskController::class, 'restore'])->name('tasks.restore');
     Route::post('tasks/{task}/comments', [CommentController::class, 'store'])->name('comments.store');
     Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+    Route::post('docs', [DocController::class, 'store'])->name('docs.store');
+    Route::patch('docs/{doc}', [DocController::class, 'update'])->name('docs.update');
+    Route::delete('docs/{doc}', [DocController::class, 'destroy'])->name('docs.destroy');
+    Route::post('docs/{trashedDoc}/restore', [DocController::class, 'restore'])->name('docs.restore');
+    Route::post('docs/{doc}/duplicate', [DocController::class, 'duplicate'])->name('docs.duplicate');
+    Route::post('doc-folders', [DocFolderController::class, 'store'])->name('doc-folders.store');
+    Route::patch('doc-folders/{folder}', [DocFolderController::class, 'update'])->name('doc-folders.update');
+    Route::delete('doc-folders/{folder}', [DocFolderController::class, 'destroy'])->name('doc-folders.destroy');
+    Route::post('doc-folders/{trashedFolder}/restore', [DocFolderController::class, 'restore'])->name('doc-folders.restore');
 
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
