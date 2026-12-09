@@ -6,6 +6,7 @@ use App\Models\Comment;
 use App\Models\Doc;
 use App\Models\DocFolder;
 use App\Models\Link;
+use App\Models\Mail;
 use App\Models\Mailbox;
 use App\Models\Project;
 use App\Models\Tag;
@@ -49,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('trashedFolder', fn (string $value) => DocFolder::onlyTrashed()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
         Route::bind('link', fn (string $value) => Link::query()->where('user_id', (int) Auth::id())->whereKey($value)->firstOrFail());
         Route::bind('mailbox', fn (string $value) => Mailbox::query()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
+        Route::bind('mail', fn (string $value) => Mail::query()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
+        Route::bind('trashedMail', fn (string $value) => Mail::onlyTrashed()->ownedBy((int) Auth::id())->whereKey($value)->firstOrFail());
         Route::bind('comment', fn (string $value) => Comment::query()->where('user_id', Auth::id())->whereKey($value)->firstOrFail());
 
         Passport::tokensExpireIn(CarbonInterval::days(7));
@@ -70,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
             'doc' => Doc::class,
             'doc_folder' => DocFolder::class,
             'link' => Link::class,
+            'mail' => Mail::class,
         ]);
     }
 }

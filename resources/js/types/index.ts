@@ -119,7 +119,7 @@ export type Task = {
 };
 
 export type Actor = {
-    type: 'user' | 'agent';
+    type: 'user' | 'agent' | 'system';
     name: string;
 };
 

@@ -29,6 +29,14 @@ final readonly class Actor
     }
 
     /**
+     * Sietch acting on its own, e.g. a mailbox sync ("Privat" received a mail).
+     */
+    public static function system(User $user, string $name): self
+    {
+        return new self($user, ActorType::System, $name);
+    }
+
+    /**
      * @return array{actor_type: string, actor_name: string, oauth_client_id: string|null}
      */
     public function attributes(): array
