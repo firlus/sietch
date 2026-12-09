@@ -2,13 +2,19 @@
 
 namespace App\Mcp\Tools;
 
+use App\Http\Resources\DocResource;
 use App\Http\Resources\TaskResource;
+use App\Models\Contracts\Linkable;
+use App\Models\Doc;
+use App\Models\DocFolder;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Actor;
+use App\Support\Entities;
 use App\Support\TaskFilters;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -128,6 +134,104 @@ abstract class SietchTool extends Tool
         $data['project_path'] = $task->project_id ? ProjectPaths::for($task->user_id)[$task->project_id] ?? null : null;
         $data['tags'] = $task->tags->pluck('name')->values()->all();
         $data['url'] = url('/tasks/all?open='.$task->key);
+
+        return $data;
+    }
+
+    /**
+     * Resolve a doc by ULID or exact title (case-insensitive). Ambiguous titles fail with the candidates.
+     */
+    protected function findDoc(User $user, mixed $reference, bool $withTrashed = false): Doc
+    {
+        $reference = trim((string) $reference);
+        $query = fn () => Doc::query()->when($withTrashed, fn ($inner) => $inner->withTrashed())->ownedBy($user);
+        $doc = $query()->whereKey(strtolower($reference))->first();
+        if ($doc !== null) {
+            return $doc;
+        }
+
+        $matches = $query()->whereRaw('lower(title) = ?', [mb_strtolower($reference)])->limit(5)->get();
+        if ($matches->count() === 1) {
+            return $matches->first();
+        }
+        if ($matches->count() > 1) {
+            $candidates = $matches->map(fn (Doc $doc) => $doc->id.' ('.(Entities::present($doc)['subtitle'] ?? 'Eingang').')')->implode(', ');
+
+            throw ValidationException::withMessages(['doc' => "Mehrere Docs heißen „{$reference}“: {$candidates}. Nutze die ULID."]);
+        }
+
+        throw ValidationException::withMessages(['doc' => "Kein Doc „{$reference}“ gefunden. Rufe docs_list auf, um IDs zu sehen."]);
+    }
+
+    /**
+     * Resolve a folder by ULID or exact name (case-insensitive, must be unique).
+     */
+    protected function findFolder(User $user, mixed $reference): DocFolder
+    {
+        $reference = trim((string) $reference);
+        $folder = DocFolder::query()->ownedBy($user)->whereKey(strtolower($reference))->first();
+        if ($folder !== null) {
+            return $folder;
+        }
+
+        $matches = DocFolder::query()->ownedBy($user)->whereRaw('lower(name) = ?', [mb_strtolower($reference)])->limit(5)->get();
+        if ($matches->count() === 1) {
+            return $matches->first();
+        }
+
+        throw ValidationException::withMessages(['folder' => $matches->isEmpty()
+            ? "Kein Ordner „{$reference}“ gefunden. Rufe folders_list auf, um IDs zu sehen."
+            : "Mehrere Ordner heißen „{$reference}“: {$matches->pluck('id')->implode(', ')}. Nutze die ULID."]);
+    }
+
+    /**
+     * Resolve any linkable entity: "task:ULID", "doc:ULID", "project:ULID", a task key like TSK-12,
+     * a doc title or a project name.
+     *
+     * @return Model&Linkable
+     */
+    protected function findEntity(User $user, mixed $reference): Linkable
+    {
+        $reference = trim((string) $reference);
+
+        if (preg_match('/^(\w+):(.+)$/u', $reference, $matches) && Entities::isType($matches[1])) {
+            return match ($matches[1]) {
+                'task' => $this->findTask($user, $matches[2]),
+                'doc' => $this->findDoc($user, $matches[2]),
+                'project' => $this->findProject($user, $matches[2]),
+            };
+        }
+        if (preg_match('/^(?:'.Task::KEY_PREFIX.'-|#)\d+$/i', $reference)) {
+            return $this->findTask($user, $reference);
+        }
+
+        foreach (['doc' => fn () => $this->findDoc($user, $reference), 'project' => fn () => $this->findProject($user, $reference), 'task' => fn () => $this->findTask($user, $reference)] as $resolve) {
+            try {
+                return $resolve();
+            } catch (ValidationException $exception) {
+                if (str_starts_with((string) collect($exception->errors())->flatten()->first(), 'Mehrere')) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw ValidationException::withMessages(['entity' => "Nichts gefunden für „{$reference}“. Nutze task:ULID, doc:ULID, project:ULID oder einen Schlüssel wie TSK-12."]);
+    }
+
+    /**
+     * A doc as agents see it.
+     *
+     * @return array<string, mixed>
+     */
+    protected function presentDoc(Doc $doc, bool $withBody = false): array
+    {
+        $doc->loadMissing(['tags:id,name', 'folder'])->loadCount('comments');
+        $resource = DocResource::make($doc);
+        $data = ($withBody ? $resource->withBody() : $resource)->resolve();
+        $data['project_path'] = $doc->project_id ? ProjectPaths::for($doc->user_id)[$doc->project_id] ?? null : null;
+        $data['folder_path'] = $doc->folder ? implode(' / ', $doc->folder->pathNames()) : null;
+        $data['tags'] = $doc->tags->pluck('name')->values()->all();
+        $data['url'] = url('/docs/'.$doc->id);
 
         return $data;
     }
