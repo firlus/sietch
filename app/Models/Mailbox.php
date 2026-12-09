@@ -71,6 +71,14 @@ class Mailbox extends Model
     }
 
     /**
+     * @return HasMany<MailboxRule, $this>
+     */
+    public function rules(): HasMany
+    {
+        return $this->hasMany(MailboxRule::class)->orderBy('position');
+    }
+
+    /**
      * @return HasMany<MailFolder, $this>
      */
     public function folders(): HasMany
