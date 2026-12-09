@@ -252,10 +252,8 @@
 .sx-editor .cm-editor { background: transparent; font-family: var(--font-sans); font-size: 13px; line-height: 20px; }
 .sx-editor .cm-editor.cm-focused { outline: none; }
 .sx-editor .cm-scroller { font-family: inherit; line-height: inherit; overflow-x: hidden; }
-.sx-editor .cm-content { padding: 0; caret-color: var(--accent); }
+.sx-editor .cm-content { padding: 0; }
 .sx-editor .cm-line { padding: 0; }
-.sx-editor .cm-cursor { border-left-color: var(--accent); }
-.sx-editor .cm-selectionBackground, .sx-editor .cm-focused .cm-selectionBackground, .sx-editor .cm-content ::selection { background: var(--selection) !important; }
 .sx-editor .cm-placeholder { color: var(--text-tertiary); }
 .sx-editor--full .cm-editor { font-size: 15px; line-height: 24px; }
 .sx-editor--full .cm-content { max-width: 72ch; }

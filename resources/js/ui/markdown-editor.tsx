@@ -38,6 +38,18 @@ type MarkdownEditorProps = {
  * Markdown editor with Obsidian-style live preview (CodeMirror 6). The value
  * stays plain markdown; saving (debounced, on blur) is up to the caller.
  */
+/**
+ * Cursor and selection colours. CodeMirror injects its base theme unlayered, so it beats the
+ * layered app CSS; `EditorView.theme` rules are unlayered too and more specific.
+ */
+const editorTheme = EditorView.theme({
+    '.cm-content': { caretColor: 'var(--accent)' },
+    '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent) !important', borderLeftWidth: '2px' },
+    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+        background: 'var(--selection) !important',
+    },
+});
+
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor(
     { value, onChange, onSave, onBlur, onFocus, onEscape, variant = 'inline', placeholder, autoFocus, mentions, mentionSearch = true, extensions = [], className, ariaLabel },
     ref,
@@ -98,6 +110,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                     history(),
                     markdown({ base: markdownLanguage }),
                     EditorView.lineWrapping,
+                    editorTheme,
                     mentionsField,
                     livePreview,
                     mentionSearch ? mentionCompletion() : [],
