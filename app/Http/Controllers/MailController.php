@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Comments\AddComment;
 use App\Actions\Mail\CancelSendMail;
+use App\Actions\Mail\CreateTaskFromMail;
 use App\Actions\Mail\RestoreMail;
 use App\Actions\Mail\SendMail;
 use App\Actions\Mail\TrashMail;
@@ -93,6 +94,14 @@ class MailController extends Controller
             ->get(['email', 'name']);
 
         return response()->json(['addresses' => $addresses->map(fn ($row) => ['email' => $row->email, 'name' => $row->name ?: null])->all()]);
+    }
+
+    public function createTask(Request $request, Mail $mail, CreateTaskFromMail $createTask): RedirectResponse
+    {
+        $task = $createTask->handle(Actor::user($request->user()), $mail, $request->only('title', 'project_id', 'due_date', 'priority'));
+        Inertia::flash('created', $task->id);
+
+        return back();
     }
 
     public function update(Request $request, Mail $mail, UpdateMail $updateMail): RedirectResponse

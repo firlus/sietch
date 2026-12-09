@@ -82,7 +82,7 @@ export function mailMenu(threads: MailThread[], context: MailMenuContext): MenuE
         ...(incoming ? [{ label: allArchived ? 'Zurück in den Eingang' : 'Archivieren', icon: (allArchived ? 'archive-restore' : 'archive') as 'archive', shortcut: allArchived ? 'shift+E' : 'E', onSelect: () => toggleArchive(threads) }] : []),
         { label: 'Projekt', icon: 'folder-kanban', shortcut: 'M', items: mailProjectEntries(threads, context.projects) },
         { label: 'Labels', icon: 'tag', shortcut: 'shift+L', items: mailTagEntries(threads, context.tags, context.projects) },
-        ...(single && context.createTask ? [{ label: 'Aufgabe erstellen', icon: 'circle-check' as const, shortcut: 'T', onSelect: () => context.createTask?.(single) }] : []),
+        ...(single && context.createTask ? [{ label: 'Aufgabe daraus erstellen', icon: 'circle-check' as const, shortcut: 'T', onSelect: () => context.createTask?.(single) }] : []),
         ...(single ? [{ label: 'Verknüpfen mit …', icon: 'link' as const, shortcut: 'L', onSelect: () => startLinking({ type: 'mail', id: single.id, title: single.subject }) }] : []),
         { type: 'separator' },
         ...(single ? [{ label: 'Link kopieren', icon: 'link' as const, shortcut: 'shift+C', onSelect: () => copyText(mailUrl(single.id), 'Link kopiert') }] : []),

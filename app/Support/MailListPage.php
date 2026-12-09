@@ -2,13 +2,16 @@
 
 namespace App\Support;
 
+use App\Enums\LinkKind;
 use App\Events\EntityChanged;
 use App\Http\Resources\ActivityResource;
 use App\Http\Resources\CommentResource;
+use App\Models\Link;
 use App\Models\Mail;
 use App\Models\MailAttachment;
 use App\Models\Mailbox;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Database\Eloquent\Builder;
@@ -169,6 +172,11 @@ final class MailListPage
             'comments' => CommentResource::collection($mail->comments)->resolve(),
             'activities' => ActivityResource::collection($mail->activities)->resolve(),
             'links' => $mail->linkedEntities($user),
+            'tasks' => Task::query()->ownedBy($user)
+                ->whereIn('id', Link::query()->where('kind', LinkKind::CreatedFrom)->where('target_type', Mail::TYPE)->whereIn('target_id', $thread->pluck('id'))->select('source_id'))
+                ->get(['id', 'title', 'status'])
+                ->map(fn (Task $task) => ['id' => $task->id, 'title' => $task->title, 'status' => $task->status->value])
+                ->all(),
             'mentions' => MentionMap::for($user, ...$mail->comments->pluck('body')->all()),
         ];
     }

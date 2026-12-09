@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { MailReader } from '@/components/mail/mail-reader';
 import { MailRow } from '@/components/mail/mail-row';
 import { mailMenu, mailProjectEntries, toggleRead } from '@/lib/mail-actions';
-import { replyTo, setMailViewFilter, setOpenMail, trashThreads, updateThreads, type MailThread, type OpenMail } from '@/lib/mails';
+import { openTaskFromMail, replyTo, setMailViewFilter, setOpenMail, trashThreads, updateThreads, type MailThread, type OpenMail } from '@/lib/mails';
 import { TaskDetail } from '@/components/tasks/task-detail';
 import { DueLabel, TaskMeta } from '@/components/tasks/task-row';
 import AppLayout from '@/layouts/app-layout';
@@ -47,7 +47,7 @@ function rowMenu(row: Row, projects: Project[], tags: Tag[]): MenuEntry[] {
         case 'task':
             return taskMenu([row.task], { projects, tags, open: (task) => setOpenTask(task.id) });
         case 'mail':
-            return mailMenu([row.thread], { projects, tags, open: (thread) => setOpenMail(thread.id) });
+            return mailMenu([row.thread], { projects, tags, open: (thread) => setOpenMail(thread.id), createTask: openTaskFromMail });
         case 'doc':
             return docMenu(row.doc, { projects, tags });
         case 'folder':
@@ -209,6 +209,7 @@ export default function InboxIndex({ sections, openTask, openThread }: { section
                     }
                 },
             },
+            { id: 'inbox-task', keys: 't', label: 'Aufgabe aus Mail', group: 'Eingang', run: () => cursor?.kind === 'mail' && openTaskFromMail(cursor.thread) },
             { id: 'inbox-read', keys: 'u', label: 'Gelesen / ungelesen', group: 'Eingang', run: () => cursor?.kind === 'mail' && toggleRead([cursor.thread]) },
             {
                 id: 'inbox-delete',
@@ -250,7 +251,7 @@ export default function InboxIndex({ sections, openTask, openThread }: { section
     const detail = openTask ? (
         <TaskDetail key={openTask.task.id} open={openTask} projects={projects} tags={tags} onClose={() => setOpenTask(null)} />
     ) : openThread ? (
-        <MailReader key={openThread.mail.id} open={openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} context={{ reply: (thread, mode) => replyTo(thread.id, mode) }} />
+        <MailReader key={openThread.mail.id} open={openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} context={{ reply: (thread, mode) => replyTo(thread.id, mode), createTask: openTaskFromMail }} />
     ) : undefined;
 
     useEffect(() => setMailViewFilter((thread, changes) => ('is_archived' in changes && !!changes.is_archived) || ('project_id' in changes && changes.project_id !== null)), []);

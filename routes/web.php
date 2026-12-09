@@ -82,6 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::post('mails/send', [MailController::class, 'send'])->name('mails.send');
     Route::delete('mails/{mail}/send', [MailController::class, 'cancelSend'])->name('mails.send.cancel');
     Route::post('mails/{mail}/retry', [MailController::class, 'retrySend'])->name('mails.send.retry');
+    Route::post('mails/{mail}/task', [MailController::class, 'createTask'])->name('mails.task');
     Route::get('mails/{mail}/draft', [MailController::class, 'draft'])->name('mails.draft');
     Route::patch('mails', [MailController::class, 'bulkUpdate'])->name('mails.bulk');
     Route::patch('mails/{mail}', [MailController::class, 'update'])->name('mails.update');

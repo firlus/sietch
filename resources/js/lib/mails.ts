@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import type { Errors, OptimisticCallback } from '@inertiajs/core';
-import type { LinkedEntity, MentionMap } from '@/types';
+import type { LinkedEntity, MentionMap, TaskStatus } from '@/types';
 import type { Activity } from '@/lib/activity-text';
 import { toast } from '@/ui/overlays';
 import { getUi, setUi, type ComposeDraft } from './ui-store';
@@ -60,6 +60,7 @@ export type OpenMail = {
     activities: Activity[];
     links: LinkedEntity[];
     mentions: MentionMap;
+    tasks: Array<{ id: string; title: string; status: TaskStatus }>;
 };
 
 export type MailChanges = Partial<{ is_read: boolean; is_archived: boolean; project_id: string | null; tag_ids: string[] }>;
@@ -294,4 +295,31 @@ export function sendMail(draft: ComposeDraft, files: File[], { onError, onSent }
             });
         },
     });
+}
+
+/** Subject without Re:/Fwd: prefixes: the default title of a task made from a mail. */
+export function taskTitleFor(thread: Pick<MailThread, 'subject' | 'participants'>): string {
+    const subject = thread.subject.replace(/^(\s*(re|aw|antw|fwd?|wg)\s*:\s*)+/i, '').trim();
+
+    return subject && subject !== '(kein Betreff)' ? subject : `Mail von ${thread.participants[0] ?? 'unbekannt'}`;
+}
+
+/** Create a task from a mail (linked "created from"); the toast opens it. */
+export function createTaskFromMail(mailId: string, fields: Record<string, string | number | boolean | null | undefined | string[]> = {}): void {
+    router.post(`/mails/${mailId}/task`, fields, {
+        ...baseOptions,
+        only: [...RELOAD, 'tasks', 'openTask'],
+        onSuccess: (page) => {
+            const id = (page.flash as { created?: string } | undefined)?.created;
+            toast({ title: 'Aufgabe erstellt', description: 'Mit der Mail verknüpft.', icon: 'circle-check', ...(id ? { action: 'Öffnen', onAction: () => router.visit(`/tasks/all?open=${id}`) } : {}) });
+            if (id) {
+                pushUndo({ label: 'Aufgabe aus Mail', undo: () => router.delete(`/tasks/${id}`, baseOptions), redo: () => router.post(`/tasks/${id}/restore`, {}, baseOptions) });
+            }
+        },
+    });
+}
+
+/** T: the task dialog, prefilled with title and project. */
+export function openTaskFromMail(thread: MailThread): void {
+    setUi({ newTask: { defaults: { from_mail_id: thread.id, title: taskTitleFor(thread), project_id: thread.project_id } } });
 }

@@ -29,6 +29,7 @@ use App\Mcp\Tools\MailboxRules\ListMailboxRules;
 use App\Mcp\Tools\MailboxRules\MoveMailboxRuleTool;
 use App\Mcp\Tools\MailboxRules\UpdateMailboxRuleTool;
 use App\Mcp\Tools\Mails\AddMailComment;
+use App\Mcp\Tools\Mails\CreateTaskFromMailTool;
 use App\Mcp\Tools\Mails\DeleteMailTool;
 use App\Mcp\Tools\Mails\ForwardMailTool;
 use App\Mcp\Tools\Mails\GetMail;
@@ -77,7 +78,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Deleting tasks, docs or folders moves them to the trash for 30 days.
     - Mailboxes are connected IMAP/SMTP accounts with a display name and an optional default project (mailboxes_list, mailboxes_create, mailboxes_update, mailboxes_delete, mailboxes_sync). Passwords are write-only.
     - Each mailbox has ordered project rules (mailbox_rules_*): sender or recipient address or *@domain → project; the first match wins, then the conversation's project, then the mailbox default, else the inbox. Mails moved by hand (mails_update with project_id) are never reassigned by rules.
-    - Mails are synced from the mailboxes every minute. Like tasks they sit in at most one project (otherwise the inbox), have labels, comments, history and links; mails of one conversation share a thread_key. mails_list shows the inbox (not archived) by default; mails_update moves, labels, marks read or archives (synced back to the server). mails_send, mails_reply and mails_forward send immediately over the mailbox's SMTP; never send without the user's explicit request.
+    - Mails are synced from the mailboxes every minute. Like tasks they sit in at most one project (otherwise the inbox), have labels, comments, history and links; mails of one conversation share a thread_key. mails_list shows the inbox (not archived) by default; mails_update moves, labels, marks read or archives (synced back to the server). mails_send, mails_reply and mails_forward send immediately over the mailbox's SMTP; never send without the user's explicit request. mails_create_task turns a mail into a linked task.
 
     Mentions and links:
     - In task descriptions, comments and doc bodies, mention entities as [[task:ULID]], [[doc:ULID]], [[mail:ULID]] or [[project:ULID]] (optionally [[doc:ULID|label]]). Shorthands [[task:Exact title]], [[doc:Exact title]] and [[project:Name]] are resolved on save.
@@ -143,6 +144,7 @@ class SietchServer extends Server
         SendMailTool::class,
         ReplyMailTool::class,
         ForwardMailTool::class,
+        CreateTaskFromMailTool::class,
     ];
 
     protected array $resources = [];

@@ -6,7 +6,7 @@ import { projectCrumbs } from '@/components/project-crumb';
 import { ProjectHeader } from '@/components/project-header';
 import AppLayout from '@/layouts/app-layout';
 import type { Project } from '@/types';
-import { composeMail, replyTo, setMailViewFilter, setOpenMail, type MailChanges, type MailFolder, type MailThread, type OpenMail } from '@/lib/mails';
+import { composeMail, openTaskFromMail, replyTo, setMailViewFilter, setOpenMail, type MailChanges, type MailFolder, type MailThread, type OpenMail } from '@/lib/mails';
 import { Tabs, ViewHeader } from '@/ui/navigation';
 import { Button, IconButton } from '@/ui/primitives';
 import { useCreateHere } from '@/lib/use-create-here';
@@ -67,7 +67,7 @@ export default function MailIndex(props: MailPageProps) {
     useEffect(() => setMailViewFilter(leavesFolder(props.view, props.folder)), [props.view, props.folder]);
     useCreateHere(() => composeMail({ mailbox_id: props.mailbox?.id, project_id: project?.id ?? null }));
 
-    const context = { reply: (thread: MailThread, mode: 'reply' | 'reply-all' | 'forward') => replyTo(thread.id, mode) };
+    const context = { reply: (thread: MailThread, mode: 'reply' | 'reply-all' | 'forward') => replyTo(thread.id, mode), createTask: openTaskFromMail };
     const detail = props.openThread ? <MailReader key={props.openThread.mail.id} open={props.openThread} projects={projects} tags={tags} onClose={() => setOpenMail(null)} context={context} /> : undefined;
 
     return (

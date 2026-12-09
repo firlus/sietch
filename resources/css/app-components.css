@@ -428,3 +428,4 @@
 .sx-recipient-menu button.is-active, .sx-recipient-menu button:hover { background: var(--bg-hover); }
 .sx-mail-failed { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); border-radius: var(--radius-md); background: var(--bg-inset); color: var(--danger); font-size: 12px; }
 .sx-mail-failed .sx-grow { flex: 1; }
+.sx-mail-tasks { display: flex; flex-direction: column; gap: 2px; }

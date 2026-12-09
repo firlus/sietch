@@ -4,7 +4,7 @@ import { useDragSource } from '@/lib/dnd';
 import { copyText } from '@/lib/clipboard';
 import { startLinking } from '@/lib/link-actions';
 import { mailMenu, mailProjectEntries, mailTagEntries, toggleArchive, toggleRead, type MailMenuContext } from '@/lib/mail-actions';
-import { mailUrl, trashThreads, type MailThread } from '@/lib/mails';
+import { createTaskFromMail, mailUrl, trashThreads, type MailThread } from '@/lib/mails';
 import { useShortcuts, type Shortcut } from '@/lib/shortcuts';
 import type { Project, Tag } from '@/types';
 import { EmptyState } from '@/ui/data';
@@ -182,7 +182,12 @@ export function MailList({ threads, hasMore, projects, tags, openId, onOpen, onC
                   { id: 'mail-forward', keys: 'shift+f', label: 'Weiterleiten', group: 'Mail', run: () => cursor && context.reply?.(cursor, 'forward') },
               ]
             : []),
-        ...(context?.createTask ? [{ id: 'mail-task', keys: 't', label: 'Aufgabe aus Mail', group: 'Mail', run: () => cursor && context.createTask?.(cursor) }] : []),
+        ...(context?.createTask
+            ? [
+                  { id: 'mail-task', keys: 't', label: 'Aufgabe daraus erstellen', group: 'Mail', run: () => cursor && context.createTask?.(cursor) },
+                  { id: 'mail-task-quick', keys: 'shift+t', label: 'Aufgabe sofort erstellen', group: 'Mail', run: () => cursor && createTaskFromMail(cursor.id) },
+              ]
+            : []),
     ];
     useShortcuts(shortcuts, !menu);
 

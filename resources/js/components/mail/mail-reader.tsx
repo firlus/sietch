@@ -11,7 +11,7 @@ import { rememberEntity } from '@/lib/recent';
 import type { Project, Tag } from '@/types';
 import { PropertyList, PropertyPill } from '@/ui/data';
 import { DropdownMenu } from '@/ui/menu';
-import { Button, cx, Icon, IconButton, LabelDot } from '@/ui/primitives';
+import { Button, cx, Icon, IconButton, LabelDot, StatusIcon } from '@/ui/primitives';
 import { MailBody } from './mail-body';
 
 /** The open conversation as a list thread, so the shared actions work on it. */
@@ -129,6 +129,7 @@ export function MailReader({ open, projects, tags, onClose, context = {} }: { op
                 <span className="sx-detail-context">{opened?.mailbox?.name ?? 'Mail'}</span>
                 <span className="sx-grow" />
                 {context.reply && <IconButton icon="reply" label="Antworten" shortcut="R" size="sm" onClick={() => context.reply?.(thread, 'reply')} />}
+                {context.createTask && <IconButton icon="circle-check" label="Aufgabe daraus erstellen" shortcut="T" size="sm" onClick={() => context.createTask?.(thread)} />}
                 {thread.direction === 'in' && (
                     <IconButton icon={thread.is_archived ? 'archive-restore' : 'archive'} label={thread.is_archived ? 'Zurück in den Eingang' : 'Archivieren'} shortcut={thread.is_archived ? '⇧E' : 'E'} size="sm" onClick={() => toggleArchive([thread])} />
                 )}
@@ -165,6 +166,16 @@ export function MailReader({ open, projects, tags, onClose, context = {} }: { op
                     },
                 ]}
             />
+            {open.tasks.length > 0 && (
+                <div className="sx-mail-tasks">
+                    {open.tasks.map((task) => (
+                        <button key={task.id} type="button" className="sx-mini-row" onClick={() => router.visit(`/tasks/all?open=${task.id}`)}>
+                            <StatusIcon status={task.status} />
+                            <span className="sx-mini-title">Aufgabe: {task.title}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
             <div className="sx-mail-thread">
                 {open.messages.map((message) => (
                     <Message

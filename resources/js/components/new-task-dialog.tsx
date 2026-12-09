@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { projectPath } from '@/lib/projects';
 import { projectPickerEntries } from '@/lib/task-actions';
 import { createTask, type TaskChanges } from '@/lib/tasks';
+import { createTaskFromMail } from '@/lib/mails';
 import { setUi, useUi } from '@/lib/ui-store';
 import { addDays, formatDay, isoDate, today } from '@/lib/format';
 import { PRIORITIES, type Priority } from '@/types';
@@ -20,11 +21,13 @@ export function NewTaskDialog() {
     const projects = usePage().props.projects ?? [];
     const [title, setTitle] = useState('');
     const [fields, setFields] = useState<TaskChanges>({});
+    const fromMail = state?.defaults.from_mail_id as string | undefined;
 
     useEffect(() => {
         if (state) {
-            setTitle('');
-            setFields(state.defaults as TaskChanges);
+            const { title: defaultTitle, from_mail_id: _mail, ...defaults } = state.defaults as TaskChanges & { title?: string; from_mail_id?: string };
+            setTitle(defaultTitle ?? '');
+            setFields(defaults);
         }
     }, [state]);
 
@@ -33,7 +36,11 @@ export function NewTaskDialog() {
         if (!title.trim()) {
             return;
         }
-        createTask({ ...fields, title: title.trim() });
+        if (fromMail) {
+            createTaskFromMail(fromMail, { ...fields, title: title.trim() });
+        } else {
+            createTask({ ...fields, title: title.trim() });
+        }
         if (keepOpen) {
             setTitle('');
         } else {
@@ -57,7 +64,8 @@ export function NewTaskDialog() {
         <Dialog
             open={!!state}
             onOpenChange={(open) => !open && close()}
-            title={fields.parent_id ? 'Neue Unteraufgabe' : 'Neue Aufgabe'}
+            title={fromMail ? 'Aufgabe aus Mail' : fields.parent_id ? 'Neue Unteraufgabe' : 'Neue Aufgabe'}
+            description={fromMail ? 'Die Aufgabe nennt die Mail und ist mit ihr verknüpft.' : undefined}
             width={520}
             onConfirm={() => submit()}
             footer={
